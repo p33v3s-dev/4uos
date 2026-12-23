@@ -19,12 +19,16 @@ Saídas em bootloader/assets/:
   - titulo.alpha  máscara de transparência (1 byte/pixel) de "4UOS"
   - subtitulo.alpha  idem, "Iniciando o sistema"
   - dica.alpha    idem, "Ctrl+Alt+Del · ver o que está acontecendo"
-  - assets.rs     dimensões de cada asset, incluído pelo código Rust
+  - animacao.bin  frames da animação real do raio, em formato compacto
+                  próprio (paleta + delta + RLE, explicado abaixo)
+  - assets.rs     dimensões/durações de cada asset, incluído pelo Rust
 
-Uso: scripts/gerar-assets.py [caminho-da-logo.png]
+Uso: scripts/gerar-assets.py [caminho-da-logo.png] [caminho-da-animacao.gif]
 Requer: Python 3 + Pillow.
 """
 import pathlib
+import re
+import struct
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
@@ -42,6 +46,17 @@ FONTE_REGULAR = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
 # Tamanho-alvo da logo embutida: grande e nítida na tela de 1280x800 do
 # QEMU, sem inchar o binário (640x640x3 = ~1,2 MiB crus).
 LOGO_TAMANHO = 640
+
+# Animação oficial real do raio (1728x1728, 60 frames, ciclo de 5 s):
+# a luz passa contínua por todo o rabo, incluindo a ponta reconstruída.
+ANIMACAO_PADRAO = (
+    pathlib.Path.home()
+    / "workspace/p33v3s-avatar-assets/nova-animacao"
+    / "p33v3s-animacao-trabalhando-original-grande-v8.gif"
+)
+# 480x480: maior que o tamanho exibido no QEMU (~440 px), então o
+# bootloader reduz com bilinear e fica suave; e o arquivo cabe folgado.
+ANIMACAO_TAMANHO = 480
 
 
 def gerar_logo(caminho: pathlib.Path) -> tuple[int, int]:
@@ -93,11 +108,149 @@ def gerar_texto(nome: str, texto: str, fonte: str, tamanho: int) -> tuple[int, i
     return mascara.size
 
 
+def _codificar_delta(delta: bytes) -> bytes:
+    """Comprime o delta de um frame com o RLE simples do 4UOS.
+
+    Formato (o decodificador no bootloader tem ~30 linhas):
+      - byte 0x00 + contagem u16 (little-endian): repete zero N vezes
+        (pixel igual ao frame anterior);
+      - byte N de 1..255: seguem N bytes literais de delta.
+    Só vale virar "zero run" a partir de 4 zeros; zeros isolados vão
+    dentro do literal, porque o token de zero custa 3 bytes.
+    """
+    saida = bytearray()
+    padrao = re.compile(rb"\x00{4,}|(?:[^\x00]|\x00{1,3}(?=[^\x00]))+")
+    for trecho in padrao.finditer(delta):
+        dados = trecho.group()
+        if dados[0] == 0:
+            while dados:
+                parte, dados = dados[:65535], dados[65535:]
+                saida.append(0)
+                saida += struct.pack("<H", len(parte))
+        else:
+            while dados:
+                parte, dados = dados[:255], dados[255:]
+                saida.append(len(parte))
+                saida += parte
+    return bytes(saida)
+
+
+def _decodificar_delta(dados: bytes, tamanho: int) -> bytes:
+    """Espelho do decodificador Rust, só para conferir a ida e volta."""
+    saida = bytearray()
+    i = 0
+    while i < len(dados):
+        token = dados[i]
+        i += 1
+        if token == 0:
+            contagem = struct.unpack_from("<H", dados, i)[0]
+            i += 2
+            saida += b"\x00" * contagem
+        else:
+            saida += dados[i : i + token]
+            i += token
+    assert len(saida) == tamanho, (len(saida), tamanho)
+    return bytes(saida)
+
+
+def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
+    """Converte o GIF oficial em animacao.bin embutível.
+
+    Passo a passo, pensando em qualidade e tamanho:
+    1. Lê todos os frames e as durações originais (ritmo preservado).
+    2. Acha a caixa de conteúdo de TODOS os frames juntos e recorta uma
+       vez só, com margem, enquadrando num quadrado preto — assim a
+       cauda/ponta nunca corta e nenhum frame "pula" em relação ao outro.
+    3. Reduz cada frame para 480x480 com Lanczos (alta qualidade).
+    4. Quantiza para uma paleta compartilhada de 256 cores (a arte é
+       roxo sobre preto; 256 cores bastam e cada pixel vira 1 byte).
+       Sem dithering, para não criar ruído que pisca entre frames.
+    5. Guarda cada frame como DELTA (XOR) contra o anterior: o que não
+       mudou vira zero, e zero comprime muito bem com o RLE simples.
+       O primeiro frame é delta contra uma tela toda zero (preta).
+    6. Confere a ida e volta de cada frame antes de gravar.
+
+    Layout de animacao.bin:
+      paleta: 256 cores x 3 bytes (R, G, B)
+      por frame: tamanho u32 little-endian + delta comprimido
+    """
+    gif = Image.open(caminho)
+    frames, duracoes = [], []
+    for i in range(gif.n_frames):
+        gif.seek(i)
+        frames.append(gif.convert("RGB").copy())
+        duracoes.append(int(gif.info.get("duration") or 80))
+
+    # Caixa de conteúdo unida de todos os frames (limiar: quase-preto).
+    caixa = None
+    for frame in frames:
+        b = frame.convert("L").point(lambda v: 255 if v > 12 else 0).getbbox()
+        caixa = b if caixa is None else (
+            min(caixa[0], b[0]), min(caixa[1], b[1]),
+            max(caixa[2], b[2]), max(caixa[3], b[3]),
+        )
+    margem = 24
+    caixa = (
+        max(0, caixa[0] - margem), max(0, caixa[1] - margem),
+        min(frames[0].width, caixa[2] + margem),
+        min(frames[0].height, caixa[3] + margem),
+    )
+    lado = max(caixa[2] - caixa[0], caixa[3] - caixa[1])
+
+    reduzidos = []
+    for frame in frames:
+        recorte = frame.crop(caixa)
+        quadrado = Image.new("RGB", (lado, lado), (0, 0, 0))
+        quadrado.paste(
+            recorte, ((lado - recorte.width) // 2, (lado - recorte.height) // 2)
+        )
+        reduzidos.append(
+            quadrado.resize((ANIMACAO_TAMANHO, ANIMACAO_TAMANHO), Image.LANCZOS)
+        )
+
+    # Paleta compartilhada: montagem de frames espalhados pelo ciclo,
+    # para a paleta enxergar todas as fases da luz no rabo.
+    montagem = Image.new("RGB", (ANIMACAO_TAMANHO * 4, ANIMACAO_TAMANHO * 4))
+    for k in range(16):
+        montagem.paste(
+            reduzidos[min(k * 4, len(reduzidos) - 1)],
+            ((k % 4) * ANIMACAO_TAMANHO, (k // 4) * ANIMACAO_TAMANHO),
+        )
+    paleta_img = montagem.quantize(colors=256, method=Image.MEDIANCUT)
+    paleta = bytes(paleta_img.getpalette()[: 256 * 3])
+
+    saida = bytearray(paleta)
+    anterior = bytes(ANIMACAO_TAMANHO * ANIMACAO_TAMANHO)
+    for frame in reduzidos:
+        indices = frame.quantize(palette=paleta_img, dither=Image.NONE).tobytes()
+        # XOR rápido via inteiros grandes (evita loop byte a byte).
+        delta = (
+            int.from_bytes(indices, "little") ^ int.from_bytes(anterior, "little")
+        ).to_bytes(len(indices), "little")
+        comprimido = _codificar_delta(delta)
+        # Conferência: decodificar tem que devolver o frame exato.
+        volta = (
+            int.from_bytes(_decodificar_delta(comprimido, len(indices)), "little")
+            ^ int.from_bytes(anterior, "little")
+        ).to_bytes(len(indices), "little")
+        assert volta == indices, "ida e volta da animação falhou"
+        saida += struct.pack("<I", len(comprimido)) + comprimido
+        anterior = indices
+
+    (SAIDA / "animacao.bin").write_bytes(bytes(saida))
+    return len(frames), duracoes
+
+
 def main() -> None:
     SAIDA.mkdir(parents=True, exist_ok=True)
     logo = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else LOGO_PADRAO
     if not logo.exists():
         sys.exit(f"Logo não encontrada: {logo}")
+
+    animacao = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ANIMACAO_PADRAO
+    if not animacao.exists():
+        sys.exit(f"Animação não encontrada: {animacao}")
+    total_frames, duracoes = gerar_animacao(animacao)
 
     dimensoes = {
         "LOGO": gerar_logo(logo),
@@ -114,9 +267,19 @@ def main() -> None:
     linhas = [
         "// Gerado por scripts/gerar-assets.py — não editar à mão.",
         "// Dimensões (largura, altura) de cada asset embutido.",
+        "// LOGO (estática) ficou como referência; a abertura usa ANIMACAO.",
+        "#[allow(dead_code)]",
     ]
     for nome, (largura, altura) in dimensoes.items():
         linhas.append(f"pub const {nome}: (u32, u32) = ({largura}, {altura});")
+    linhas.append(
+        f"pub const ANIMACAO: (u32, u32) = ({ANIMACAO_TAMANHO}, {ANIMACAO_TAMANHO});"
+    )
+    linhas.append(f"pub const ANIMACAO_FRAMES: usize = {total_frames};")
+    dur = ", ".join(str(d) for d in duracoes)
+    linhas.append(
+        f"pub const ANIMACAO_DURACOES_MS: [u16; {total_frames}] = [{dur}];"
+    )
     (SAIDA / "assets.rs").write_text("\n".join(linhas) + "\n")
 
     for arquivo in sorted(SAIDA.iterdir()):

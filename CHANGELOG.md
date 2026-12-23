@@ -6,6 +6,15 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Tela de abertura idêntica ao conceito aprovado: animação real da logo
+  (60 frames do raio) em loop no bootloader, no ritmo original, com
+  arte real embutida e fonte suave — sem desenho quadrado por código e
+  sem círculo girando. Interface `BootInfo`/`EstadoAnimacao` definida
+  para o kernel continuar a mesma animação sem piscar na v0.2.0, igual
+  ao Windows. Código-fonte documentado didaticamente em português.
+
 ## [0.1.0] - 2026-12-23
 
 ### Adicionado
