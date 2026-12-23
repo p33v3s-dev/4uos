@@ -12,9 +12,13 @@ dentro da máquina virtual, sem tocar no seu sistema.
 
 1. Abra a página de releases do projeto:
    https://github.com/p33v3s-dev/4uos/releases
-2. Na release desejada (a mais recente fica marcada como *Latest*), baixe o
-   arquivo `4uos-<versão>.iso` — por exemplo, `4uos-v0.1.1.iso`.
-3. Baixe também o arquivo `4uos-<versão>.iso.sha256`, se estiver anexado.
+2. Na release desejada (a mais recente fica marcada como *Latest*), baixe a
+   ISO da pasta `releases/<versão>/` do repositório — ela vem compactada
+   como `4uos-<versão>.iso.xz` (por exemplo, `4uos-v0.1.1.iso.xz`, só
+   ~2,5 MB) para o download ser rápido.
+3. Descompacte com o 7-Zip (Windows) ou `xz -d 4uos-v0.1.1.iso.xz`
+   (Linux/macOS). O resultado é o arquivo `4uos-v0.1.1.iso`.
+4. Baixe também o arquivo `4uos-<versão>.iso.sha256` da mesma pasta.
 
 ## 2. Conferir o SHA256 (recomendado)
 
