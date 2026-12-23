@@ -1,0 +1,4 @@
+# Artefatos de build: gerados pelos scripts, nunca versionados.
+build/
+target/
+bootloader/target/
