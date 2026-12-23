@@ -33,6 +33,10 @@ Seguimos a metodologia de 12 etapas do P33V3S:
 - [Etapa 6 — Projeto físico](docs/etapas/etapa-06-projeto-fisico.md)
 - [Etapa 7 — Planejamento](docs/etapas/etapa-07-planejamento.md)
 
+## Como testar
+
+Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquina virtual (VirtualBox, VMware ou QEMU). Passo a passo em [docs/como-testar.md](docs/como-testar.md).
+
 ## Estado
 
 Etapas 1–7 aprovadas. Entrega atual: **v0.1.1** — bootloader em Rust com a tela de abertura idêntica ao conceito: animação real da logo em loop, sem círculo girando, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.1.0/acorda.md](docs/entregas/v0.1.0/acorda.md) e [visual.md](docs/entregas/v0.1.0/visual.md).
