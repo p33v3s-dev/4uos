@@ -1,0 +1,14 @@
+[package]
+name = "bootloader"
+version = "0.1.0"
+edition = "2021"
+description = "Bootloader UEFI mínimo do 4UOS, em Rust no_std, sem dependências"
+license = "BSD-2-Clause"
+
+# Sem dependências de propósito nesta primeira entrega: falar direto com o
+# protocolo GOP do UEFI ensina exatamente o que o firmware entrega.
+# A crate `uefi` pode entrar depois, quando o contrato estiver entendido.
+
+[profile.release]
+panic = "abort"
+opt-level = "s"

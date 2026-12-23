@@ -64,6 +64,69 @@ flowchart TB
 3. **Entrar:** tela de login valida a senha e abre a sessão (RF-04, RF-05).
 4. **Usar:** área de trabalho com janelas e barra de tarefas; abrir o relógio, que pede a hora ao kernel e desenha na sua janela (RF-06 a RF-10).
 
+## Imagem conceitual — como o sistema deve ficar
+
+Conceito visual aprovado pelo criador em 2026-12-23: as quatro telas do 4UOS — abertura com logo animada, modo detalhado (Ctrl+Alt+Del), login idêntico ao Windows no layout e área de trabalho com barra de tarefas estilo KDE.
+
+![Conceito visual do 4UOS — quatro telas](conceito/conceito-4uos-v5.png)
+
+## Diagramas de caso de uso
+
+### UC-01 — Ligar, entrar e usar
+
+```mermaid
+flowchart LR
+    usuario(["Usuário"])
+    subgraph sistema["4UOS"]
+        uc1(["Ligar o computador<br/>logo animada na abertura"])
+        uc2(["Ver modo detalhado<br/>Ctrl+Alt+Del"])
+        uc3(["Fazer login<br/>usuário e senha"])
+        uc4(["Usar área de trabalho<br/>janelas e barra de tarefas"])
+        uc5(["Abrir o relógio<br/>data e hora"])
+    end
+    usuario --> uc1
+    usuario -.->|"opcional"| uc2
+    uc1 --> uc3
+    usuario --> uc3
+    uc3 -->|"senha correta"| uc4
+    usuario --> uc4
+    usuario --> uc5
+    uc4 --> uc5
+```
+
+### UC-02 — Alternar para o Shell e voltar
+
+```mermaid
+flowchart LR
+    usuario(["Usuário"])
+    subgraph sistema["4UOS"]
+        login(["Tela de login"])
+        desktop(["Área de trabalho"])
+        shell(["Shell de texto<br/>login com usuário e senha"])
+    end
+    usuario -->|"Ctrl+Alt+F2"| shell
+    login -.-> shell
+    desktop -.-> shell
+    shell -->|"Ctrl+Alt+F1"| login
+    shell -->|"Ctrl+Alt+F1"| desktop
+```
+
+### UC-03 — Errar a senha
+
+```mermaid
+flowchart LR
+    usuario(["Usuário"])
+    subgraph sistema["4UOS"]
+        login(["Tela de login"])
+        aviso(["Aviso de senha incorreta"])
+        desktop(["Área de trabalho"])
+    end
+    usuario -->|"digita senha errada"| login
+    login --> aviso
+    aviso -->|"tenta de novo"| login
+    login -->|"senha correta"| desktop
+```
+
 ## Regras conceituais
 
 - Só o kernel fala direto com o hardware; programas pedem, nunca invadem (segurança, RNF-02/RNF-03).
