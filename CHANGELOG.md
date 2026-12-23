@@ -6,6 +6,8 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.1] - 2026-12-23
+
 ### Adicionado
 
 - Tela de abertura idêntica ao conceito aprovado: animação real da logo
