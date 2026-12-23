@@ -6,11 +6,22 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.2] - 2026-12-23
+
+### Adicionado
+
+- Modo detalhado com **Esc**: durante a abertura, Esc alterna para as
+  mensagens reais do boot e Esc de novo volta à tela animada. O
+  bootloader lê o teclado pelo Simple Text Input do UEFI, sem parar a
+  animação. Dica no rodapé vira "Pressione Esc para ver os detalhes".
+
 ### Alterado
 
+- Ctrl+Alt+Del descartado como tecla do modo detalhado (decisão do
+  criador: reinicia a máquina ou entra na BIOS); D-01 encerrada.
 - ISO enxuta: imagem FAT de 6 MiB (FAT16) e sem cópia duplicada do
-  bootloader dentro da ISO; a ISO da v0.1.1 caiu de ~68 MiB para
-  ~6,4 MiB, publicada só como asset da release, sem compactar.
+  bootloader dentro da ISO; a ISO caiu de ~68 MiB para ~6,4 MiB,
+  publicada só como asset da release, sem compactar.
 
 ## [0.1.1] - 2026-12-23
 

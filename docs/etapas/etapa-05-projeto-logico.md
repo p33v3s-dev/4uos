@@ -16,7 +16,7 @@ Aqui a gente define **módulos, interfaces, dados e fluxos** — a lógica do si
 | `kernel/processos` | Criar, agendar e encerrar processos; troca de contexto. | RF-10 |
 | `kernel/chamadas` | Interface oficial dos programas com o kernel (chamadas de sistema). | RF-08, RF-10 |
 | `drivers/tela` | Desenhar no framebuffer: pixels, retângulos, texto, imagens, animação da logo. | RF-02, RF-04, RF-06 |
-| `drivers/teclado` | Ler PS/2, traduzir teclas e modificadoras, detectar Ctrl+Alt+Del. | RF-03, RF-05, RF-09 |
+| `drivers/teclado` | Ler PS/2, traduzir teclas e modificadoras (Ctrl+Alt+F1/F2); no bootloader, Esc via Simple Text Input do UEFI alterna o modo detalhado. | RF-03, RF-05, RF-09 |
 | `drivers/mouse` | Ler PS/2, posição, botões e cursor. | RF-06, RF-09 |
 | `drivers/relogio` | Ler RTC (data/hora) e temporizador (ritmo do sistema). | RF-07, RF-08 |
 | `shell/login` | Tela de login, validação de senha e abertura da sessão. | RF-04, RF-05 |
@@ -60,7 +60,7 @@ flowchart TB
 ## Fluxos lógicos
 
 1. **Boot:** bootloader monta o BootInfo → kernel inicializa memória, interrupções e drivers → logo animada → shell de login.
-2. **Modo detalhado:** driver de teclado detecta Ctrl+Alt+Del na abertura → shell troca a vista para mensagens de boot (RF-03).
+2. **Modo detalhado:** Esc na abertura (Simple Text Input do UEFI no bootloader; driver de teclado depois) → troca a vista para mensagens de boot; Esc de novo volta (RF-03). Ctrl+Alt+Del foi descartado: reinicia ou entra na BIOS.
 3. **Login:** shell coleta a senha → kernel confere o verificador → sessão abre e a área de trabalho aparece (RF-04, RF-05).
 4. **Abrir programa:** barra de tarefas pede ao kernel para criar o processo relógio → shell cria a janela → relógio pede a hora por chamada de sistema e desenha (RF-07, RF-08).
 5. **Alternar console:** driver de teclado detecta Ctrl+Alt+F2 no login ou na área de trabalho → tela gráfica é guardada e o Shell de texto assume; Ctrl+Alt+F1 restaura a tela gráfica exatamente como estava (RF-11).

@@ -18,7 +18,8 @@ Saídas em bootloader/assets/:
   - logo.rgb      pixels RGB888 da logo (fundo preto, como no conceito)
   - titulo.alpha  máscara de transparência (1 byte/pixel) de "4UOS"
   - subtitulo.alpha  idem, "Iniciando o sistema"
-  - dica.alpha    idem, "Ctrl+Alt+Del · ver o que está acontecendo"
+  - dica.alpha    idem, "Pressione Esc para ver os detalhes"
+  - detalhe-*.alpha  linhas do modo detalhado (Esc), uma por arquivo
   - animacao.bin  frames da animação real do raio, em formato compacto
                   próprio (paleta + delta + RLE, explicado abaixo)
   - assets.rs     dimensões/durações de cada asset, incluído pelo Rust
@@ -258,11 +259,30 @@ def main() -> None:
         "SUBTITULO": gerar_texto("subtitulo", "Iniciando o sistema", FONTE_LIGHT, 34),
         "DICA": gerar_texto(
             "dica",
-            "Ctrl+Alt+Del · ver o que está acontecendo",
+            "Pressione Esc para ver os detalhes",
             FONTE_REGULAR,
             24,
         ),
+        # Modo detalhado (Esc): título e mensagens reais do boot, uma
+        # máscara por linha. Esc foi escolhido pelo criador porque
+        # Ctrl+Alt+Del reinicia a máquina ou entra na BIOS.
+        "DETALHE_TITULO": gerar_texto(
+            "detalhe-titulo", "4UOS · modo detalhado", FONTE_BOLD, 40
+        ),
     }
+    linhas_detalhe = [
+        "[ OK ] Firmware UEFI carregou o bootloader",
+        "[ OK ] Tela GOP aberta e framebuffer pronto",
+        "[ OK ] Memória do boot preparada pelo firmware",
+        "[ OK ] Animação da logo carregada: 60 frames",
+        "[ OK ] Teclado lido pelo Simple Text Input do UEFI",
+        "[ .. ] Kernel será inicializado na próxima etapa (v0.2.0)",
+        "Pressione Esc para voltar à abertura",
+    ]
+    for i, linha in enumerate(linhas_detalhe, start=1):
+        dimensoes[f"DETALHE_{i}"] = gerar_texto(
+            f"detalhe-{i}", linha, FONTE_REGULAR, 26
+        )
 
     linhas = [
         "// Gerado por scripts/gerar-assets.py — não editar à mão.",

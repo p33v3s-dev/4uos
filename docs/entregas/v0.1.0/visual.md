@@ -4,7 +4,7 @@ A tela de abertura do bootloader agora reproduz o conceito aprovado
 (`docs/conceito/conceito-4uos-v5.png`, primeira tela): fundo preto, a logo
 real do P33V3S grande e centralizada, o nome **4UOS** em branco abaixo, o
 subtítulo "Iniciando o sistema" em lilás e a dica
-"Ctrl+Alt+Del · ver o que está acontecendo" no rodapé. Sem círculo
+"Pressione Esc para ver os detalhes" no rodapé (na v0.1.1 a dica era Ctrl+Alt+Del; trocada na v0.1.2 porque Ctrl+Alt+Del reinicia ou entra na BIOS). Sem círculo
 girando e sem desenho quadrado por código.
 
 Prova: [`boot-animado.gif`](boot-animado.gif) — sequência de capturas do
@@ -121,5 +121,5 @@ cabe com folga na imagem FAT de 64 MiB.
 - Os frames são 480×480 com paleta de 256 cores: nítidos no tamanho
   exibido, mas em telas muito maiores a ampliação bilinear suaviza sem
   criar detalhe novo.
-- Ctrl+Alt+Del ainda não faz nada nesta entrega; a dica no rodapé é o
-  layout do conceito, o comportamento chega na v0.3.0/v0.4.0.
+- Na v0.1.1 a dica ainda não fazia nada; na v0.1.2 o **Esc** alterna o
+  modo detalhado de verdade (ver docs/entregas/v0.1.2/esc-modo-detalhado.md).

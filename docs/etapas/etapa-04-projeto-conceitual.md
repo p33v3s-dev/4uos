@@ -54,19 +54,19 @@ flowchart TB
 | Sessão | O período entre o login e a saída: é quando a área de trabalho existe. |
 | Janela | Um retângulo da tela que pertence a um programa, gerenciado pelo ambiente gráfico. |
 | Barra de tarefas | A faixa fixa com lançador, programas abertos e relógio/data. |
-| Modo detalhado | A vista de mensagens de boot revelada com Ctrl+Alt+Del durante a abertura. |
+| Modo detalhado | A vista de mensagens de boot alternada com **Esc** durante a abertura (Esc foi escolhido pelo criador porque Ctrl+Alt+Del reinicia a máquina ou entra na BIOS). |
 | Shell (console) | A tela de texto de comandos, aberta com Ctrl+Alt+F2 a partir do login ou da área de trabalho; Ctrl+Alt+F1 volta à tela gráfica. É o segundo rosto do sistema: gráfico para usar, texto para comandar e aprender. |
 
 ## Fluxo principal (conceitual)
 
 1. **Acordar:** firmware → bootloader → kernel assume, logo animada na tela (RF-01, RF-02).
-2. **Observar (opcional):** Ctrl+Alt+Del mostra o modo detalhado (RF-03).
+2. **Observar (opcional):** Esc mostra o modo detalhado e Esc de novo volta (RF-03).
 3. **Entrar:** tela de login valida a senha e abre a sessão (RF-04, RF-05).
 4. **Usar:** área de trabalho com janelas e barra de tarefas; abrir o relógio, que pede a hora ao kernel e desenha na sua janela (RF-06 a RF-10).
 
 ## Imagem conceitual — como o sistema deve ficar
 
-Conceito visual aprovado pelo criador em 2026-12-23: as quatro telas do 4UOS — abertura com logo animada, modo detalhado (Ctrl+Alt+Del), login idêntico ao Windows no layout e área de trabalho com barra de tarefas estilo KDE.
+Conceito visual aprovado pelo criador em 2026-12-23: as quatro telas do 4UOS — abertura com logo animada, modo detalhado (Esc; a imagem conceitual ainda traz a dica antiga), login idêntico ao Windows no layout e área de trabalho com barra de tarefas estilo KDE.
 
 ![Conceito visual do 4UOS — quatro telas](../conceito/conceito-4uos-v5.png)
 
@@ -79,7 +79,7 @@ flowchart LR
     usuario(["Usuário"])
     subgraph sistema["4UOS"]
         uc1(["Ligar o computador<br/>logo animada na abertura"])
-        uc2(["Ver modo detalhado<br/>Ctrl+Alt+Del"])
+        uc2(["Ver modo detalhado<br/>Esc"])
         uc3(["Fazer login<br/>usuário e senha"])
         uc4(["Usar área de trabalho<br/>janelas e barra de tarefas"])
         uc5(["Abrir o relógio<br/>data e hora"])
