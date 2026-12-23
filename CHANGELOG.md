@@ -6,6 +6,12 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Alterado
+
+- ISO enxuta: imagem FAT de 6 MiB (FAT16) e sem cópia duplicada do
+  bootloader dentro da ISO; a ISO da v0.1.1 caiu de ~68 MiB para
+  ~6,4 MiB, publicada só como asset da release, sem compactar.
+
 ## [0.1.1] - 2026-12-23
 
 ### Adicionado

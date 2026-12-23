@@ -1,7 +1,8 @@
 # Como testar o 4UOS em casa
 
-**Regra do projeto:** toda release do 4UOS tem uma ISO anexada, para o
-criador baixar e testar em casa. Este documento explica como.
+**Regra do projeto:** toda release do 4UOS tem uma ISO anexada à própria
+release (nunca no repositório, para economizar espaço), sem compactar,
+para o criador baixar e testar em casa. Este documento explica como.
 
 A ISO é a imagem de um CD/DVD bootável UEFI. Você não instala nada no seu
 computador: cria uma máquina virtual (um "computador de mentira" dentro do
@@ -12,9 +13,11 @@ dentro da máquina virtual, sem tocar no seu sistema.
 
 1. Abra a página de releases do projeto:
    https://github.com/p33v3s-dev/4uos/releases
-2. Na release desejada (a mais recente fica marcada como *Latest*), baixe o
-   arquivo `4uos-<versão>.iso` — por exemplo, `4uos-v0.1.1.iso`.
-3. Baixe também o arquivo `4uos-<versão>.iso.sha256`, se estiver anexado.
+2. Na release desejada (a mais recente fica marcada como *Latest*), baixe
+   o arquivo `4uos-<versão>.iso` anexado à release — por exemplo,
+   `4uos-v0.1.1.iso`. A ISO fica só na release, sem compactar e fora do
+   repositório, para economizar espaço: é baixar e usar direto.
+3. Baixe também o arquivo `4uos-<versão>.iso.sha256` anexado à release.
 
 ## 2. Conferir o SHA256 (recomendado)
 

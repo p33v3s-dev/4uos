@@ -22,9 +22,11 @@
 # Como este script funciona, passo a passo:
 # 1. Reutiliza scripts/build-image.sh, que compila o bootloader em Rust
 #    e gera build/4uos.img (imagem FAT com EFI/BOOT/BOOTX64.EFI).
-# 2. Monta uma pasta temporária de staging com a estrutura da ISO:
-#    EFI/BOOT/BOOTX64.EFI (cópia visível, para quem abrir a ISO) e
+# 2. Monta uma pasta temporária de staging só com
 #    EFI/BOOT/efiboot.img (a imagem FAT que o El Torito aponta).
+#    Não colocamos uma segunda cópia visível do BOOTX64.EFI: ela
+#    dobraria o tamanho da ISO sem servir para o boot, e ISO enxuta
+#    é regra do projeto (baixar/publicar fácil, só na release).
 # 3. Chama o xorriso para empacotar tudo numa ISO9660 bootável UEFI.
 # 4. Calcula o SHA256 da ISO, para conferir se o download chegou íntegro.
 set -euo pipefail
@@ -49,8 +51,6 @@ echo "==> Passo 2: montando a estrutura da ISO (staging temporário)"
 STAGING="$(mktemp -d /tmp/4uos-iso-staging.XXXXXX)"
 trap 'rm -rf "$STAGING"' EXIT
 mkdir -p "$STAGING/EFI/BOOT"
-# Cópia visível do bootloader dentro da ISO (útil para inspecionar).
-cp "$EFI" "$STAGING/EFI/BOOT/BOOTX64.EFI"
 # A imagem FAT gerada no passo 1 vira a imagem de boot El Torito:
 # é dela que o firmware UEFI realmente executa o bootloader.
 cp "$IMAGEM_FAT" "$STAGING/EFI/BOOT/efiboot.img"
