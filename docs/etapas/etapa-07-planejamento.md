@@ -19,6 +19,8 @@ Data: 23 de dezembro de 2026. Estado: rascunho para aprovação do criador. **Na
 
 Cada entrega: branch curta, testes, documentação didática da peça, merge na `main`, tag SemVer e CHANGELOG. Rollback é voltar à tag anterior.
 
+**Regra da ISO (decidida pelo criador em 2026-12-23): toda release tem que ter uma ISO bootável UEFI anexada** (`4uos-<versão>.iso` + `.sha256`), gerada por `scripts/gerar-iso.sh` e testada como CD-ROM no QEMU+OVMF antes de publicar, para o criador baixar e testar em casa numa máquina virtual. Como testar: [docs/como-testar.md](../como-testar.md).
+
 ## Plano exato da primeira entrega (v0.1.0 — Acorda)
 
 Se o criador disser “pode”, eu faço **só isto**, nesta ordem:
