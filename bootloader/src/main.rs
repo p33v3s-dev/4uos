@@ -20,6 +20,11 @@
 //! 4. Tocamos os 60 frames da animação real do raio em loop, no ritmo
 //!    original (ciclo de 5 s), redesenhando só a região da logo. Sem
 //!    círculo girando, como o conceito.
+//! 5. Enquanto anima, lemos o teclado pelo Simple Text Input do UEFI:
+//!    apertar **Esc** alterna para o modo detalhado (mensagens reais do
+//!    boot, como no Linux) e Esc de novo volta para a abertura. Esc foi
+//!    escolhido pelo criador porque Ctrl+Alt+Del reinicia a máquina ou
+//!    entra na BIOS — não serve para só olhar os detalhes.
 //!
 //! Igual ao Windows: lá, o bootloader acende a tela de abertura e o
 //! kernel MANTÉM a mesma animação rodando enquanto inicializa, sem
@@ -124,7 +129,8 @@ struct SystemTable {
     _firmware_revision: u32,
     _pad: u32,
     _console_in_handle: Handle,
-    _con_in: *mut c_void,
+    /// Teclado do firmware (Simple Text Input): é daqui que lemos o Esc.
+    con_in: *const SimpleTextInput,
     _console_out_handle: Handle,
     _con_out: *mut c_void,
     _standard_error_handle: Handle,
@@ -156,6 +162,30 @@ struct GopMode {
     _frame_buffer_size: usize,
 }
 
+/// Uma tecla lida do firmware: código de varredura + caractere.
+/// Teclas especiais (Esc, setas, F1...) vêm no `scan_code`; letras e
+/// números vêm no `unicode_char`.
+#[repr(C)]
+#[derive(Default)]
+struct InputKey {
+    scan_code: u16,
+    unicode_char: u16,
+}
+
+/// Código de varredura do Esc na especificação UEFI (SCAN_ESC).
+const SCAN_ESC: u16 = 0x17;
+
+/// Protocolo Simple Text Input: o teclado oficial do UEFI.
+/// Só declaramos as funções que usamos; os deslocamentos seguem a
+/// especificação (Reset, ReadKeyStroke, WaitForKey).
+#[repr(C)]
+struct SimpleTextInput {
+    _reset: usize,
+    /// Lê uma tecla se houver; devolve erro "não pronto" se não houver.
+    read_key_stroke: unsafe extern "efiapi" fn(*const SimpleTextInput, *mut InputKey) -> Status,
+    _wait_for_key: usize,
+}
+
 /// O protocolo GOP em si: três funções e o modo atual.
 #[repr(C)]
 struct GraphicsOutput {
@@ -182,6 +212,17 @@ mod assets {
 const TITULO_ALPHA: &[u8] = include_bytes!("../assets/titulo.alpha");
 const SUBTITULO_ALPHA: &[u8] = include_bytes!("../assets/subtitulo.alpha");
 const DICA_ALPHA: &[u8] = include_bytes!("../assets/dica.alpha");
+/// Máscaras das linhas do modo detalhado (Esc), na ordem em que aparecem.
+const DETALHE_TITULO_ALPHA: &[u8] = include_bytes!("../assets/detalhe-titulo.alpha");
+const DETALHE_LINHAS: [(&[u8], (u32, u32)); 7] = [
+    (include_bytes!("../assets/detalhe-1.alpha"), assets::DETALHE_1),
+    (include_bytes!("../assets/detalhe-2.alpha"), assets::DETALHE_2),
+    (include_bytes!("../assets/detalhe-3.alpha"), assets::DETALHE_3),
+    (include_bytes!("../assets/detalhe-4.alpha"), assets::DETALHE_4),
+    (include_bytes!("../assets/detalhe-5.alpha"), assets::DETALHE_5),
+    (include_bytes!("../assets/detalhe-6.alpha"), assets::DETALHE_6),
+    (include_bytes!("../assets/detalhe-7.alpha"), assets::DETALHE_7),
+];
 const ANIMACAO_BIN: &[u8] = include_bytes!("../assets/animacao.bin");
 
 // ---------------------------------------------------------------------------
@@ -347,8 +388,14 @@ impl Tela {
     /// Desenha um texto a partir da máscara alpha pré-renderizada, com a
     /// cor misturada sobre o fundo preto — bordas suaves, nada quadrado.
     fn texto(&self, mascara: &[u8], dimensoes: (u32, u32), centro_x: i32, topo: i32, cor: Cor) {
+        let inicio_x = centro_x - dimensoes.0 as i32 / 2;
+        self.texto_em(mascara, dimensoes, inicio_x, topo, cor);
+    }
+
+    /// Mesmo desenho de texto, mas com o canto esquerdo em `inicio_x`
+    /// (o modo detalhado alinha as mensagens à esquerda, como um log).
+    fn texto_em(&self, mascara: &[u8], dimensoes: (u32, u32), inicio_x: i32, topo: i32, cor: Cor) {
         let (largura, altura) = dimensoes;
-        let inicio_x = centro_x - largura as i32 / 2;
         for y in 0..altura {
             for x in 0..largura {
                 let alpha = mascara[(y * largura + x) as usize] as u32;
@@ -410,6 +457,83 @@ fn desenhar_tela_inicial(tela: &Tela) -> EstadoAnimacao {
         topo: logo_topo,
         tamanho: logo_tamanho,
     }
+}
+
+/// Desenha o modo detalhado: fundo preto, título e as mensagens reais
+/// do boot alinhadas à esquerda, como o log do Linux. É a vista que o
+/// Esc revela durante a abertura (RF-03); Esc de novo volta.
+fn desenhar_detalhado(tela: &Tela) {
+    tela.preencher(PRETO);
+    let margem_x = tela.largura as i32 * 8 / 100;
+    let mut y = tela.altura as i32 * 10 / 100;
+    tela.texto_em(DETALHE_TITULO_ALPHA, assets::DETALHE_TITULO, margem_x, y, BRANCO);
+    y += assets::DETALHE_TITULO.1 as i32 + 36;
+    for (i, (mascara, dimensoes)) in DETALHE_LINHAS.iter().enumerate() {
+        // Última linha é a dica de voltar: lilás, separada das mensagens.
+        let (cor, espaco) = if i == DETALHE_LINHAS.len() - 1 {
+            y += 18;
+            (LILAS, 0)
+        } else {
+            (BRANCO, 14)
+        };
+        tela.texto_em(mascara, *dimensoes, margem_x, y, cor);
+        y += dimensoes.1 as i32 + espaco;
+    }
+}
+
+/// Pergunta ao firmware se o Esc foi apertado desde a última leitura.
+///
+/// Lê teclas até a fila esvaziar (descartando as outras: nesta entrega
+/// só o Esc importa) e devolve `true` se algum Esc apareceu. Sem tecla,
+/// o firmware responde "não pronto" e devolvemos `false` na hora —
+/// nunca travamos esperando, porque a animação precisa continuar.
+fn esc_pressionado(con_in: *const SimpleTextInput) -> bool {
+    if con_in.is_null() {
+        return false;
+    }
+    let mut achou_esc = false;
+    loop {
+        let mut tecla = InputKey::default();
+        // SAFETY: con_in veio da tabela do sistema do firmware e
+        // `tecla` é um buffer válido para ele escrever a tecla lida.
+        let status = unsafe { ((*con_in).read_key_stroke)(con_in, &mut tecla) };
+        if status != STATUS_SUCCESS {
+            break; // fila vazia (ou erro): nada mais para ler agora
+        }
+        if tecla.scan_code == SCAN_ESC {
+            achou_esc = true;
+        }
+    }
+    achou_esc
+}
+
+/// Espera `ms` milissegundos vigiando o teclado em fatias de 5 ms.
+/// Devolve `true` se o Esc foi apertado durante a espera — é assim que
+/// a abertura responde ao Esc sem parar a animação para esperar tecla.
+fn esperar_com_esc(boot: &BootServices, con_in: *const SimpleTextInput, ms: u32) -> bool {
+    let mut restante = ms;
+    while restante > 0 {
+        if esc_pressionado(con_in) {
+            return true;
+        }
+        let fatia = restante.min(5);
+        // SAFETY: Stall é a espera oficial do firmware (microssegundos).
+        unsafe {
+            (boot.stall)(fatia as usize * 1000);
+        }
+        restante -= fatia;
+    }
+    esc_pressionado(con_in)
+}
+
+/// Fica no modo detalhado até o Esc ser apertado de novo.
+/// Antes, espera 300 ms drenando a fila: sem isso, o mesmo aperto que
+/// abriu o modo detalhado (ou a repetição ao segurar a tecla) fecharia
+/// a tela na mesma hora.
+fn aguardar_esc_para_voltar(boot: &BootServices, con_in: *const SimpleTextInput) {
+    let _ = esperar_com_esc(boot, con_in, 300);
+    while !esperar_com_esc(boot, con_in, 50) {}
+    let _ = esperar_com_esc(boot, con_in, 300);
 }
 
 /// Buffer do frame atual já decodificado (índices de paleta, 1 byte por
@@ -481,6 +605,8 @@ extern "efiapi" fn efi_main(_imagem: Handle, sistema: *const SystemTable) -> Sta
     // SAFETY: o firmware garante que `sistema` aponta para a tabela do
     // sistema UEFI válida durante toda a execução do nosso programa.
     let boot = unsafe { &*(*sistema).boot_services };
+    // SAFETY: idem — o teclado do firmware fica na tabela do sistema.
+    let con_in = unsafe { (*sistema).con_in };
 
     // Desliga o watchdog: sem isso, o firmware resetaria a máquina em
     // alguns minutos achando que travamos.
@@ -554,10 +680,14 @@ extern "efiapi" fn efi_main(_imagem: Handle, sistema: *const SystemTable) -> Sta
             estado.frame_atual = indice;
             posicao = decodificar_proximo_frame(ANIMACAO_BIN, posicao, frame);
             tela.frame_da_logo(paleta, frame, estado.centro_x, estado.topo, estado.tamanho);
-            // Espera a duração original deste frame (microssegundos).
-            // SAFETY: Stall é a espera oficial do firmware.
-            unsafe {
-                (boot.stall)(assets::ANIMACAO_DURACOES_MS[indice] as usize * 1000);
+            // Espera a duração original deste frame vigiando o Esc:
+            // apertou, alterna para o modo detalhado (RF-03); Esc de
+            // novo volta e a abertura recomeça o ciclo da animação.
+            if esperar_com_esc(boot, con_in, assets::ANIMACAO_DURACOES_MS[indice] as u32) {
+                desenhar_detalhado(&tela);
+                aguardar_esc_para_voltar(boot, con_in);
+                estado = desenhar_tela_inicial(&tela);
+                break;
             }
         }
     }

@@ -9,7 +9,7 @@ Um sistema operacional construído do zero, peça por peça, documentado de form
 ## Experiência final desejada
 
 1. Tela de abertura com a logo animada do P33V3S, sem círculo de carregamento.
-2. **Ctrl+Alt+Del** durante a abertura revela o modo detalhado, com mensagens do que está acontecendo.
+2. **Esc** durante a abertura alterna o modo detalhado, com mensagens do que está acontecendo (Esc foi escolhido pelo criador porque Ctrl+Alt+Del reinicia a máquina ou entra na BIOS).
 3. Tela de login idêntica à do Windows no layout, com arte e cores próprias.
 4. Área de trabalho com janelas e barra de tarefas parecida com a do KDE, começando pelo programa relógio.
 5. **Ctrl+Alt+F2** abre o Shell (console de texto, inicialmente só com login) e **Ctrl+Alt+F1** volta à tela gráfica.
@@ -39,7 +39,7 @@ Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquin
 
 ## Estado
 
-Etapas 1–7 aprovadas. Entrega atual: **v0.1.1** — bootloader em Rust com a tela de abertura idêntica ao conceito: animação real da logo em loop, sem círculo girando, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.1.0/acorda.md](docs/entregas/v0.1.0/acorda.md) e [visual.md](docs/entregas/v0.1.0/visual.md).
+Etapas 1–7 aprovadas. Entrega atual: **v0.1.2** — bootloader em Rust com a tela de abertura idêntica ao conceito (animação real da logo em loop, sem círculo girando) e modo detalhado alternado com **Esc**, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.1.0/acorda.md](docs/entregas/v0.1.0/acorda.md), [visual.md](docs/entregas/v0.1.0/visual.md) e [docs/entregas/v0.1.2/esc-modo-detalhado.md](docs/entregas/v0.1.2/esc-modo-detalhado.md).
 
 ![Boot animado do 4UOS no QEMU](docs/entregas/v0.1.0/boot-animado.gif)
 
