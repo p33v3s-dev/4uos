@@ -6,10 +6,11 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.0] - 2026-12-23
+
 ### Adicionado
 
-- Entrega **v0.1.0 — Acorda** (em preparação, ainda não lançada nem
-  publicada): bootloader UEFI mínimo em Rust `no_std`, sem dependências,
+- Entrega **v0.1.0 — Acorda**: bootloader UEFI mínimo em Rust `no_std`, sem dependências,
   que obtém o framebuffer GOP, desenha a tela inicial do 4UOS por software
   e para com segurança. Scripts `scripts/build-image.sh` (gera a imagem
   FAT/EFI bootável) e `scripts/run-qemu.sh` (testa no QEMU+OVMF e captura

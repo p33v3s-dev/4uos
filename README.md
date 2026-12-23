@@ -35,7 +35,9 @@ Seguimos a metodologia de 12 etapas do P33V3S:
 
 ## Estado
 
-Etapas 1–6 aprovadas; etapa 7 (planejamento) em aprovação. A primeira entrega, **v0.1.0 — Acorda**, é o bootloader desenhando a tela inicial no QEMU. Nenhum código publicado ainda: por enquanto, só a documentação do projeto.
+Etapas 1–7 aprovadas. Primeira entrega publicada: **v0.1.0 — Acorda**, o bootloader em Rust desenhando a tela inicial no QEMU+OVMF. Detalhes em [docs/v0.1.0-acorda.md](docs/v0.1.0-acorda.md).
+
+![Boot do 4UOS v0.1.0 no QEMU](docs/v0.1.0-boot.gif)
 
 ## Licença
 
