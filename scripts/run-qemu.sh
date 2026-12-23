@@ -2,7 +2,7 @@
 # Roda a imagem do 4UOS no QEMU com firmware UEFI (OVMF), sem janela.
 #
 # Uso: scripts/run-qemu.sh [segundos] [screenshot.png]
-# Padrão: espera 8 segundos, salva docs/v0.1.0-tela-inicial.png e encerra.
+# Padrão: espera 8 segundos, salva docs/entregas/v0.1.0/tela-inicial.png e encerra.
 #
 # Como funciona: o QEMU emula um PC; o OVMF é o firmware UEFI desse PC.
 # A imagem FAT entra como disco, o firmware acha EFI/BOOT/BOOTX64.EFI e
@@ -12,7 +12,7 @@ set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 ESPERA="${1:-8}"
-SCREENSHOT="${2:-$RAIZ/docs/v0.1.0-tela-inicial.png}"
+SCREENSHOT="${2:-$RAIZ/docs/entregas/v0.1.0/tela-inicial.png}"
 IMAGEM="$RAIZ/build/4uos.img"
 OVMF_CODE="/usr/share/OVMF/OVMF_CODE_4M.fd"
 OVMF_VARS="/usr/share/OVMF/OVMF_VARS_4M.fd"

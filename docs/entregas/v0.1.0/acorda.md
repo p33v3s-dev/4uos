@@ -3,9 +3,9 @@
 Primeira entrega do 4UOS: o bootloader UEFI em Rust acorda a máquina
 emulada, desenha a tela inicial e para com segurança. Critério de aceite
 (etapa 7): **imagem boota no QEMU+OVMF e mostra a tela inicial do 4UOS** —
-cumprido, com a prova em [`v0.1.0-tela-inicial.png`](v0.1.0-tela-inicial.png).
+cumprido, com a prova em [`tela-inicial.png`](tela-inicial.png).
 
-![Tela inicial do 4UOS no QEMU](v0.1.0-tela-inicial.png)
+![Tela inicial do 4UOS no QEMU](tela-inicial.png)
 
 ## O que é UEFI, GOP e framebuffer
 
@@ -26,7 +26,7 @@ cumprido, com a prova em [`v0.1.0-tela-inicial.png`](v0.1.0-tela-inicial.png).
 
 ## O que o código faz
 
-Arquivo único e didático: [`bootloader/src/main.rs`](../bootloader/src/main.rs),
+Arquivo único e didático: [`bootloader/src/main.rs`](../../../bootloader/src/main.rs),
 Rust `no_std`, **sem dependências** — falar direto com o GOP nesta
 primeira entrega ensina exatamente o que o firmware entrega (a crate
 `uefi` pode entrar depois, com o contrato já entendido).
@@ -61,7 +61,7 @@ Instaladas na VM (Ubuntu 24.04) em 2026-12-23:
 | mtools | 4.0.43-1build1 |
 | dosfstools | 4.2-1.1build1 |
 
-A toolchain Rust está fixada em [`rust-toolchain.toml`](../rust-toolchain.toml)
+A toolchain Rust está fixada em [`rust-toolchain.toml`](../../../rust-toolchain.toml)
 para o build ser reproduzível.
 
 ## Como compilar e testar
@@ -84,7 +84,7 @@ a tela pelo monitor do QEMU (`screendump`) e encerra.
   (conferido com `mdir`).
 - QEMU+OVMF bootou a imagem e a tela inicial apareceu limpa, sem lixo:
   esfera roxo neon, **4UOS**, **FOR-YOU-OS**, **V0.1.0 - ACORDA** em
-  1280×800. Prova: [`v0.1.0-tela-inicial.png`](v0.1.0-tela-inicial.png),
+  1280×800. Prova: [`tela-inicial.png`](tela-inicial.png),
   conferida visualmente.
 
 ## Limitações honestas desta entrega

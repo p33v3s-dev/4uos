@@ -25,19 +25,19 @@ Um sistema operacional construído do zero, peça por peça, documentado de form
 
 Seguimos a metodologia de 12 etapas do P33V3S:
 
-- [Etapa 1 — Ideia e objetivo](docs/etapa-01-ideia-e-objetivo.md)
-- [Etapa 2 — Pesquisa com evidências](docs/etapa-02-pesquisa.md)
-- [Etapa 3 — Requisitos](docs/etapa-03-requisitos.md)
-- [Etapa 4 — Projeto conceitual](docs/etapa-04-projeto-conceitual.md)
-- [Etapa 5 — Projeto lógico](docs/etapa-05-projeto-logico.md)
-- [Etapa 6 — Projeto físico](docs/etapa-06-projeto-fisico.md)
-- [Etapa 7 — Planejamento](docs/etapa-07-planejamento.md)
+- [Etapa 1 — Ideia e objetivo](docs/etapas/etapa-01-ideia-e-objetivo.md)
+- [Etapa 2 — Pesquisa com evidências](docs/etapas/etapa-02-pesquisa.md)
+- [Etapa 3 — Requisitos](docs/etapas/etapa-03-requisitos.md)
+- [Etapa 4 — Projeto conceitual](docs/etapas/etapa-04-projeto-conceitual.md)
+- [Etapa 5 — Projeto lógico](docs/etapas/etapa-05-projeto-logico.md)
+- [Etapa 6 — Projeto físico](docs/etapas/etapa-06-projeto-fisico.md)
+- [Etapa 7 — Planejamento](docs/etapas/etapa-07-planejamento.md)
 
 ## Estado
 
-Etapas 1–7 aprovadas. Primeira entrega publicada: **v0.1.0 — Acorda**, o bootloader em Rust desenhando a tela inicial no QEMU+OVMF. Detalhes em [docs/v0.1.0-acorda.md](docs/v0.1.0-acorda.md).
+Etapas 1–7 aprovadas. Primeira entrega publicada: **v0.1.0 — Acorda**, o bootloader em Rust desenhando a tela inicial no QEMU+OVMF. Detalhes em [docs/entregas/v0.1.0/acorda.md](docs/entregas/v0.1.0/acorda.md).
 
-![Boot do 4UOS v0.1.0 no QEMU](docs/v0.1.0-boot.gif)
+![Boot do 4UOS v0.1.0 no QEMU](docs/entregas/v0.1.0/boot.gif)
 
 ## Licença
 

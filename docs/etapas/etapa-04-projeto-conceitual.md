@@ -68,7 +68,7 @@ flowchart TB
 
 Conceito visual aprovado pelo criador em 2026-12-23: as quatro telas do 4UOS — abertura com logo animada, modo detalhado (Ctrl+Alt+Del), login idêntico ao Windows no layout e área de trabalho com barra de tarefas estilo KDE.
 
-![Conceito visual do 4UOS — quatro telas](conceito/conceito-4uos-v5.png)
+![Conceito visual do 4UOS — quatro telas](../conceito/conceito-4uos-v5.png)
 
 ## Diagramas de caso de uso
 
