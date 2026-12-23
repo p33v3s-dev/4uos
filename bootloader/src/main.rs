@@ -1,16 +1,30 @@
-//! Bootloader UEFI mínimo do 4UOS — entrega v0.1.0 "Acorda".
+//! Bootloader UEFI do 4UOS — a primeira coisa que roda quando o
+//! computador liga, antes de existir sistema operacional.
 //!
-//! O que ele faz, em português claro:
+//! O que é um bootloader? É o programa que o firmware (UEFI, o substituto
+//! moderno da BIOS) carrega do disco e executa primeiro. O trabalho dele,
+//! nas entregas futuras, é preparar a máquina e entregar o controle ao
+//! kernel. Nesta entrega (v0.1.0 "Acorda" + visual), ele ainda não carrega
+//! kernel: desenha a tela de abertura idêntica ao conceito aprovado e fica
+//! nela, com um pulso suave de brilho na logo.
+//!
+//! Como ele funciona, passo a passo:
 //! 1. O firmware UEFI carrega este programa e chama `efi_main`.
 //! 2. Pedimos ao firmware o protocolo GOP (Graphics Output Protocol),
 //!    que é a "tela" oficial do UEFI: um framebuffer (memória de pixels).
-//! 3. Desenhamos a tela inicial do 4UOS escrevendo pixels nessa memória,
-//!    com uma fonte bitmap 5x7 própria, desenhada por software.
-//! 4. Paramos com segurança num loop de `hlt` (o processador dorme).
+//! 3. Desenhamos a tela inicial idêntica ao conceito aprovado: fundo preto,
+//!    a logo real do P33V3S grande no centro e o nome em fonte suave.
+//!    Logo e textos são assets pré-renderizados (scripts/gerar-assets.py)
+//!    embutidos no binário; aqui só misturamos os pixels na tela.
+//! 4. Mantemos um pulso suave de brilho na logo, como uma respiração.
 //!
 //! Regra do projeto: `unsafe` mínimo, justificado e comentado. Aqui ele
-//! existe só onde o UEFI exige: ler as tabelas do firmware e escrever
-//! nos pixels do framebuffer. Todo o desenho acima disso é Rust seguro.
+//! existe só onde o UEFI exige: ler as tabelas do firmware, chamar as
+//! funções dele e escrever nos pixels do framebuffer. Todo o desenho
+//! acima disso é Rust seguro, e cada bloco `unsafe` explica o porquê.
+//!
+//! Padrão do projeto: o código se documenta. Cada função diz o que faz e
+//! por quê, para o criador aprender lendo o próprio código-fonte.
 #![no_std]
 #![no_main]
 
@@ -75,7 +89,8 @@ struct BootServices {
     _unload_image: usize,
     _exit_boot_services: usize,
     _get_next_monotonic_count: usize,
-    _stall: usize,
+    /// Espera N microssegundos (usado no pulso suave do brilho).
+    stall: unsafe extern "efiapi" fn(usize) -> Status,
     /// Desliga o watchdog para a tela inicial não ser resetada pelo firmware.
     set_watchdog_timer: unsafe extern "efiapi" fn(u64, u64, usize, *const u16) -> Status,
     _connect_controller: usize,
@@ -139,6 +154,23 @@ struct GraphicsOutput {
 }
 
 // ---------------------------------------------------------------------------
+// Assets embutidos (gerados por scripts/gerar-assets.py)
+// ---------------------------------------------------------------------------
+
+mod assets {
+    include!("../assets/assets.rs");
+}
+
+/// Logo real do P33V3S em pixels RGB crus (fundo preto, cauda inteira).
+/// `include_bytes!` cola o arquivo dentro do binário na compilação:
+/// não precisamos de sistema de arquivos nem decodificador de PNG no boot.
+const LOGO_RGB: &[u8] = include_bytes!("../assets/logo.rgb");
+/// Máscaras de transparência dos textos (anti-aliasing da fonte TTF).
+const TITULO_ALPHA: &[u8] = include_bytes!("../assets/titulo.alpha");
+const SUBTITULO_ALPHA: &[u8] = include_bytes!("../assets/subtitulo.alpha");
+const DICA_ALPHA: &[u8] = include_bytes!("../assets/dica.alpha");
+
+// ---------------------------------------------------------------------------
 // Tela: desenho seguro por cima do framebuffer
 // ---------------------------------------------------------------------------
 
@@ -149,9 +181,9 @@ struct Cor {
     b: u8,
 }
 
-const FUNDO: Cor = Cor { r: 0x0d, g: 0x00, b: 0x1f }; // roxo quase preto
-const ROXO_NEON: Cor = Cor { r: 0xb4, g: 0x4d, b: 0xff };
-const BRANCO: Cor = Cor { r: 0xf5, g: 0xf0, b: 0xff };
+const PRETO: Cor = Cor { r: 0, g: 0, b: 0 };
+const BRANCO: Cor = Cor { r: 0xf7, g: 0xf4, b: 0xff };
+const LILAS: Cor = Cor { r: 0xc9, g: 0xb8, b: 0xe8 };
 const ROXO_SUAVE: Cor = Cor { r: 0x9d, g: 0x8c, b: 0xc7 };
 
 struct Tela {
@@ -164,133 +196,138 @@ struct Tela {
 }
 
 impl Tela {
-    fn pixel(&self, cor: Cor) -> u32 {
+    /// Escreve um único pixel na tela, na posição (x, y).
+    /// É a única porta de saída gráfica do bootloader: tudo que aparece
+    /// na tela passa por aqui, pixel a pixel, direto na memória de vídeo.
+    fn escrever(&self, x: u32, y: u32, cor: Cor) {
+        if x >= self.largura || y >= self.altura {
+            return;
+        }
         let (r, g, b) = (cor.r as u32, cor.g as u32, cor.b as u32);
-        if self.formato_bgr {
+        let valor = if self.formato_bgr {
             b | (g << 8) | (r << 16)
         } else {
             r | (g << 8) | (b << 16)
+        };
+        let indice = (y * self.passo + x) as usize;
+        // SAFETY: x/y foram recortados para dentro da área visível do
+        // framebuffer que o firmware entregou via GOP, 4 bytes por pixel.
+        unsafe {
+            core::ptr::write_volatile(self.base.add(indice), valor);
         }
     }
 
-    /// Escreve um retângulo cheio. Recorta nas bordas: nunca escreve fora.
-    fn retangulo(&self, x: i32, y: i32, largura: i32, altura: i32, cor: Cor) {
-        let valor = self.pixel(cor);
-        for linha in y..y + altura {
-            if linha < 0 || linha >= self.altura as i32 {
-                continue;
+    /// Pinta a tela inteira de uma cor só (o fundo preto do conceito).
+    fn preencher(&self, cor: Cor) {
+        for y in 0..self.altura {
+            for x in 0..self.largura {
+                self.escrever(x, y, cor);
             }
-            for coluna in x..x + largura {
-                if coluna < 0 || coluna >= self.largura as i32 {
+        }
+    }
+
+    /// Desenha a logo (RGB cru) escalada para `destino` px, com amostragem
+    /// bilinear (suave, sem serrilhado) e brilho multiplicado por
+    /// `brilho`/256 — é o que faz o pulso de respiração da abertura.
+    fn logo(&self, centro_x: i32, topo: i32, destino: u32, brilho: u32) {
+        let (origem_l, origem_a) = assets::LOGO;
+        let inicio_x = centro_x - destino as i32 / 2;
+        for dy in 0..destino {
+            // Coordenada na imagem original, em ponto fixo (x256).
+            let oy = (dy * origem_a * 256 / destino).min((origem_a - 1) * 256);
+            let (y0, fy) = ((oy / 256) as usize, (oy % 256) as u32);
+            let y1 = (y0 + 1).min(origem_a as usize - 1);
+            for dx in 0..destino {
+                let ox = (dx * origem_l * 256 / destino).min((origem_l - 1) * 256);
+                let (x0, fx) = ((ox / 256) as usize, (ox % 256) as u32);
+                let x1 = (x0 + 1).min(origem_l as usize - 1);
+                let mut canais = [0u32; 3];
+                for (c, canal) in canais.iter_mut().enumerate() {
+                    let p = |x: usize, y: usize| {
+                        LOGO_RGB[(y * origem_l as usize + x) * 3 + c] as u32
+                    };
+                    let cima = p(x0, y0) * (256 - fx) + p(x1, y0) * fx;
+                    let baixo = p(x0, y1) * (256 - fx) + p(x1, y1) * fx;
+                    *canal = ((cima * (256 - fy) + baixo * fy) / 65536 * brilho / 256).min(255);
+                }
+                let x = inicio_x + dx as i32;
+                let y = topo + dy as i32;
+                if x >= 0 && y >= 0 {
+                    self.escrever(
+                        x as u32,
+                        y as u32,
+                        Cor {
+                            r: canais[0] as u8,
+                            g: canais[1] as u8,
+                            b: canais[2] as u8,
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    /// Desenha um texto a partir da máscara alpha pré-renderizada, com a
+    /// cor misturada sobre o fundo preto — bordas suaves, nada quadrado.
+    fn texto(&self, mascara: &[u8], dimensoes: (u32, u32), centro_x: i32, topo: i32, cor: Cor) {
+        let (largura, altura) = dimensoes;
+        let inicio_x = centro_x - largura as i32 / 2;
+        for y in 0..altura {
+            for x in 0..largura {
+                let alpha = mascara[(y * largura + x) as usize] as u32;
+                if alpha == 0 {
                     continue;
                 }
-                let indice = (linha as u32 * self.passo + coluna as u32) as usize;
-                // SAFETY: o índice foi recortado para dentro da área visível
-                // do framebuffer que o firmware nos entregou via GOP, e cada
-                // pixel tem 4 bytes nos formatos RGB/BGR que tratamos aqui.
-                unsafe {
-                    core::ptr::write_volatile(self.base.add(indice), valor);
+                let misturar = |canal: u8| (canal as u32 * alpha / 255) as u8;
+                let px = inicio_x + x as i32;
+                let py = topo + y as i32;
+                if px >= 0 && py >= 0 {
+                    self.escrever(
+                        px as u32,
+                        py as u32,
+                        Cor {
+                            r: misturar(cor.r),
+                            g: misturar(cor.g),
+                            b: misturar(cor.b),
+                        },
+                    );
                 }
             }
-        }
-    }
-
-    fn preencher(&self, cor: Cor) {
-        self.retangulo(0, 0, self.largura as i32, self.altura as i32, cor);
-    }
-
-    /// Anel (círculo vazado) desenhado por blocos: a esfera da identidade.
-    fn anel(&self, centro_x: i32, centro_y: i32, raio: i32, espessura: i32, cor: Cor) {
-        let bloco = 4;
-        let mut y = centro_y - raio;
-        while y < centro_y + raio {
-            let mut x = centro_x - raio;
-            while x < centro_x + raio {
-                let dx = x + bloco / 2 - centro_x;
-                let dy = y + bloco / 2 - centro_y;
-                let dist2 = dx * dx + dy * dy;
-                let interno = raio - espessura;
-                if dist2 <= raio * raio && dist2 >= interno * interno {
-                    self.retangulo(x, y, bloco, bloco, cor);
-                }
-                x += bloco;
-            }
-            y += bloco;
-        }
-    }
-
-    /// Olho inclinado: barra curta que sobe conforme anda, em blocos.
-    fn olho(&self, x: i32, y: i32, cor: Cor) {
-        for i in 0..7 {
-            self.retangulo(x + i * 6, y - i * 3, 8, 10, cor);
-        }
-    }
-
-    /// Texto com a fonte bitmap 5x7 própria, ampliado por `escala`.
-    fn texto(&self, texto: &str, centro_x: i32, y: i32, escala: i32, cor: Cor) {
-        let largura_char = 6 * escala;
-        let largura_total = texto.len() as i32 * largura_char - escala;
-        let mut x = centro_x - largura_total / 2;
-        for caractere in texto.chars() {
-            let desenho = glifo(caractere);
-            for (linha, bits) in desenho.iter().enumerate() {
-                for coluna in 0..5 {
-                    if bits & (0b1_0000 >> coluna) != 0 {
-                        self.retangulo(
-                            x + coluna * escala,
-                            y + linha as i32 * escala,
-                            escala,
-                            escala,
-                            cor,
-                        );
-                    }
-                }
-            }
-            x += largura_char;
         }
     }
 }
 
-/// Fonte bitmap 5x7 própria: cada número é uma linha de 5 pixels.
-/// Só os caracteres que a tela inicial usa; o resto vira espaço.
-fn glifo(c: char) -> [u8; 7] {
-    match c {
-        '0' => [0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e],
-        '1' => [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e],
-        '4' => [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02],
-        'A' => [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
-        'C' => [0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e],
-        'D' => [0x1e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1e],
-        'F' => [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x10],
-        'O' => [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
-        'R' => [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
-        'S' => [0x0f, 0x10, 0x10, 0x0e, 0x01, 0x01, 0x1e],
-        'U' => [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
-        'V' => [0x11, 0x11, 0x11, 0x11, 0x11, 0x0a, 0x04],
-        'Y' => [0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04],
-        '-' => [0x00, 0x00, 0x00, 0x1f, 0x00, 0x00, 0x00],
-        '.' => [0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x0c],
-        _ => [0; 7],
-    }
-}
-
-fn desenhar_tela_inicial(tela: &Tela) {
+/// Monta a tela de abertura inteira, na ordem: fundo, logo, nome,
+/// subtítulo e dica. Layout idêntico ao conceito aprovado: fundo preto, logo grande
+/// centralizada, nome branco abaixo, subtítulo lilás e dica no rodapé.
+/// Sem círculo girando. Devolve onde a logo ficou, para o pulso de brilho.
+fn desenhar_tela_inicial(tela: &Tela) -> (i32, i32, u32) {
     let centro_x = tela.largura as i32 / 2;
-    let centro_y = tela.altura as i32 / 2;
+    // Logo proporcional à altura da tela (no conceito, ~55% da altura).
+    let logo_tamanho = (tela.altura * 55 / 100).min(tela.largura * 70 / 100);
+    let logo_topo = tela.altura as i32 * 8 / 100;
 
-    tela.preencher(FUNDO);
+    tela.preencher(PRETO);
+    tela.logo(centro_x, logo_topo, logo_tamanho, 256);
 
-    // Esfera com olhos roxo neon: identidade própria, desenhada por código.
-    let raio = 84;
-    let esfera_y = centro_y - 150;
-    tela.anel(centro_x, esfera_y, raio, 10, ROXO_NEON);
-    tela.olho(centro_x - 52, esfera_y + 6, ROXO_NEON);
-    tela.olho(centro_x + 14, esfera_y + 6, ROXO_NEON);
+    let nome_topo = logo_topo + logo_tamanho as i32 + tela.altura as i32 * 3 / 100;
+    tela.texto(TITULO_ALPHA, assets::TITULO, centro_x, nome_topo, BRANCO);
+    tela.texto(
+        SUBTITULO_ALPHA,
+        assets::SUBTITULO,
+        centro_x,
+        nome_topo + assets::TITULO.1 as i32 + 18,
+        LILAS,
+    );
+    tela.texto(
+        DICA_ALPHA,
+        assets::DICA,
+        centro_x,
+        tela.altura as i32 - assets::DICA.1 as i32 - 36,
+        ROXO_SUAVE,
+    );
 
-    // Nome grande, subtítulo e versão.
-    tela.texto("4UOS", centro_x, centro_y + 10, 18, BRANCO);
-    tela.texto("FOR-YOU-OS", centro_x, centro_y + 165, 5, ROXO_NEON);
-    tela.texto("V0.1.0 - ACORDA", centro_x, centro_y + 225, 3, ROXO_SUAVE);
+    (centro_x, logo_topo, logo_tamanho)
 }
 
 /// Dorme o processador para sempre, sem gastar energia nem travar o firmware.
@@ -345,8 +382,26 @@ extern "efiapi" fn efi_main(_imagem: Handle, sistema: *const SystemTable) -> Sta
         }
     };
 
-    desenhar_tela_inicial(&tela);
-    parar();
+    // Desenha a tela de abertura completa uma vez...
+    let (centro_x, logo_topo, logo_tamanho) = desenhar_tela_inicial(&tela);
+
+    // ...e depois fica só redesenhando a logo com o brilho oscilando:
+    // pulso suave, a logo "respira" entre 88% e 100% do brilho, em passos
+    // pequenos a cada 60 ms (ciclo completo de ~3,6 s). Sem círculo
+    // girando, como o conceito. Nas próximas entregas, este loop dá lugar
+    // ao carregamento do kernel.
+    let mut passo: i32 = 0;
+    loop {
+        // Triângulo suave 0..=30..=0 mapeado para brilho 225..=256.
+        let fase = if passo <= 30 { passo } else { 60 - passo };
+        let brilho = 225 + (fase as u32 * 31 / 30);
+        tela.logo(centro_x, logo_topo, logo_tamanho, brilho);
+        // SAFETY: Stall é a espera oficial do firmware, em microssegundos.
+        unsafe {
+            (boot.stall)(60_000);
+        }
+        passo = (passo + 1) % 60;
+    }
 }
 
 #[panic_handler]
