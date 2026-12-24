@@ -576,6 +576,29 @@ Login, área de trabalho com janelas/barra e o Shell de texto. Entra o estado e 
 | `kernel/src/shell/login.rs` | código | 10,1 KiB | A tela de login: fundo roxo desfocado, avatar circular com a logo real, nome do usuário, campo de senha com seta, links e ícones — layout idêntico ao Windows, arte própria. Valida a senha de demonstração pública desta fase. | Sim, à mão |
 | `kernel/src/shell/mod.rs` | código | 6,5 KiB | Índice da interface gráfica (o “shell” do projeto lógico): reúne login, área de trabalho e console de texto, e guarda o estado compartilhado das telas. Hoje tudo roda dentro do kernel; processo separado é entrega futura. | Sim, à mão |
 
+## Pasta `docs/livro/` — Bíblia do 4UOS
+
+O livro completo do projeto em DOCX, com fonte editável, gerador, diagramas originais e prova de renderização. Entra o material do livro; não entra código do sistema.
+
+| Arquivo | Tipo | Tamanho | O que é e para que serve | Editar à mão? |
+|---|---|---|---|---|
+| `docs/livro/README.md` | documento | 0.7 KiB | Explica o livro, como regenerar e a nota de originalidade. | Sim, à mão |
+| `docs/livro/biblia-do-4uos.docx` | documento | 1138.5 KiB | A Bíblia do 4UOS pronta para ler: 52 páginas, 7 partes, 21 capítulos, diagramas originais e exercícios. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/conteudo.py` | código | 53.1 KiB | Fonte editável do texto do livro, capítulo a capítulo. | Sim, à mão |
+| `docs/livro/figuras/fig-bootinfo.png` | figura | 45.6 KiB | Diagrama original desenhado por script para o livro: bootinfo. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-camadas.png` | figura | 56.9 KiB | Diagrama original desenhado por script para o livro: camadas. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-desenho.png` | figura | 42.0 KiB | Diagrama original desenhado por script para o livro: desenho. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-fluxo-boot.png` | figura | 52.9 KiB | Diagrama original desenhado por script para o livro: fluxo boot. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-framebuffer.png` | figura | 45.4 KiB | Diagrama original desenhado por script para o livro: framebuffer. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-janelas.png` | figura | 28.3 KiB | Diagrama original desenhado por script para o livro: janelas. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-mapa.png` | figura | 42.9 KiB | Diagrama original desenhado por script para o livro: mapa. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-memoria.png` | figura | 48.0 KiB | Diagrama original desenhado por script para o livro: memoria. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-ps2.png` | figura | 53.0 KiB | Diagrama original desenhado por script para o livro: ps2. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/figuras/fig-tempo.png` | figura | 48.0 KiB | Diagrama original desenhado por script para o livro: tempo. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/gerar-biblia.py` | código | 21.8 KiB | Gerador documentado que monta o DOCX a partir do conteúdo e das figuras. | Sim, à mão |
+| `docs/livro/prova/biblia-do-4uos.pdf` | documento | 1248.0 KiB | PDF de prova da renderização do livro para conferência visual. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/prova/pagina15-15.png` | figura | 117.6 KiB | Amostra de página interna usada na conferência visual. | Não: regenerar com gerar-biblia.py |
+
 ## Conferência de cobertura
 
 Este mapa foi gerado a partir do inventário versionado e conferido por
