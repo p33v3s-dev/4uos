@@ -8,6 +8,14 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Mapa completo do projeto**: novo capítulo 09 do manual
+  (`docs/manual/09-mapa-do-projeto.md`) explicando para que serve cada
+  pasta e o que é cada arquivo, sem exceção — tipo, tamanho, quem usa
+  ou gera e se pode editar à mão ou é gerado por script — com árvore
+  completa e conferência de cobertura contra `git ls-files`. Cada pasta
+  principal ganhou um `README.md` próprio explicando a pasta e listando
+  seus arquivos, apontando para o mapa. Sem mudança de comportamento.
+
 - **Documentação completa**: manual em `docs/manual/` (visão geral,
   como usar, como compilar do zero, como criar a ISO e testar,
   arquitetura a fundo, guia do código-fonte, glossário e problemas

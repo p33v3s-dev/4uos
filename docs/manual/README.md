@@ -50,6 +50,7 @@ anterior explicou:
 | 06 | [Glossário](06-glossario.md) | Todos os termos técnicos em português claro |
 | 07 | [Problemas comuns](07-problemas-comuns.md) | Tela preta, Secure Boot, SHA diferente, ferramenta faltando e outras dores conhecidas |
 | 08 | [Limitações, escopo e requisitos](08-limitacoes-escopo-e-requisitos.md) | Login e senha para testar, o que o sistema faz, o que não foi projetado para fazer, limitações e requisitos RF/RNF/inversos |
+| 09 | [Mapa do projeto](09-mapa-do-projeto.md) | Para que serve cada pasta e o que é cada arquivo do projeto, sem exceção: tipo, origem e se pode editar à mão |
 
 ## Mapa rápido do sistema
 
