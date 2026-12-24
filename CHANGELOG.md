@@ -6,6 +6,23 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-24
+
+### Adicionado
+
+- **Ambiente gráfico**: após a abertura animada, fade para a tela de
+  login idêntica ao Windows no layout (arte própria, avatar com a logo
+  real, senha de demonstração pública `4uos` — hash fica para a
+  v0.5.0), área de trabalho estilo KDE com barra de tarefas e menu do
+  lançador, janela do programa relógio (analógico + digital + data por
+  extenso, arrastável, minimizar/maximizar/fechar), mouse PS/2 com
+  cursor e clique, RTC lido direto do hardware e Shell de texto com
+  Ctrl+Alt+F2/F1 só com login (RF-11).
+- Motor de desenho do kernel com quadro reserva (sem piscar), formas
+  arredondadas com borda suave, sombras, fontes proporcionais
+  pré-renderizadas e papel de parede roxo com ondas; drivers e shell
+  organizados em módulos (`kernel/src/drivers/`, `kernel/src/shell/`).
+
 ## [0.2.0] - 2026-12-24
 
 ### Adicionado

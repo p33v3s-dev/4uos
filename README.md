@@ -39,7 +39,9 @@ Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquin
 
 ## Estado
 
-Etapas 1–7 aprovadas. Entrega atual: **v0.2.0 — Kernel assume** — o bootloader acende a abertura animada, carrega o kernel, entrega o `BootInfo`, sai dos boot services e o kernel continua a mesma animação sem piscar, com modo detalhado próprio via **Esc** (memória, hora do RTC, teclado PS/2), testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.2.0/kernel-assume.md](docs/entregas/v0.2.0/kernel-assume.md) e nas entregas anteriores em `docs/entregas/`.
+Etapas 1–7 aprovadas. Entrega atual: **v0.3.0 — Ambiente gráfico** — abertura animada sem piscar, fade para o login idêntico ao Windows no layout (senha de demonstração `4uos`), área de trabalho estilo KDE com barra de tarefas, janela do programa relógio arrastável, mouse PS/2, RTC e Shell de texto com Ctrl+Alt+F2/F1, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.3.0/ambiente-grafico.md](docs/entregas/v0.3.0/ambiente-grafico.md) e nas entregas anteriores em `docs/entregas/`.
+
+![Área de trabalho do 4UOS no QEMU](docs/entregas/v0.3.0/area-de-trabalho.png)
 
 ![Boot animado do 4UOS no QEMU](docs/entregas/v0.1.0/boot-animado.gif)
 

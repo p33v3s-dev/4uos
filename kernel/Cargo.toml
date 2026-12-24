@@ -4,7 +4,7 @@
 # para o criador ver exatamente o que a máquina entrega.
 [package]
 name = "kernel"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Kernel do 4UOS em Rust no_std (x86_64-unknown-none)"
 license = "BSD-2-Clause"
