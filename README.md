@@ -134,7 +134,8 @@ leiga — compreender como o sistema funciona a fundo, e o
 código-fonte comentado passo a passo no mesmo espírito:
 
 - [Manual do 4UOS — índice](docs/manual/README.md)
-- 📖 Bíblia do 4UOS (52 páginas): [PDF](docs/livro/biblia-do-4uos.pdf) · [DOCX](docs/livro/biblia-do-4uos.docx) — livro completo e original ensinando passo a passo como o sistema funciona e como criar o seu; fonte e gerador em [docs/livro/](docs/livro/README.md)
+- 📖 Bíblia do 4UOS: [PDF](docs/livro/biblia-do-4uos.pdf) · [DOCX](docs/livro/biblia-do-4uos.docx) — livro completo e original — criação e direção de Carlos Bezerra Vilela, criador e fundador do P33V3S e do 4UOS; autoria técnica e redação de P33V3S, agente de IA — 1ª edição, Brasil, 24 de dezembro de 2026, ensinando passo a passo como o sistema funciona e como criar o seu; fonte e gerador em [docs/livro/](docs/livro/README.md)
+
 - [00 — Visão geral: o que é cada peça](docs/manual/00-visao-geral.md)
 - [01 — Como usar](docs/manual/01-como-usar.md)
 - [02 — Como compilar do zero](docs/manual/02-como-compilar.md)
@@ -178,6 +179,35 @@ Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquin
 Etapas 1–7 aprovadas. Entrega atual: **v0.3.0 — Ambiente gráfico** — abertura animada sem piscar, fade para o login idêntico ao Windows no layout (senha de demonstração `4uos`), área de trabalho estilo KDE com barra de tarefas, janela do programa relógio arrastável, mouse PS/2, RTC e Shell de texto com Ctrl+Alt+F2/F1, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.3.0/ambiente-grafico.md](docs/entregas/v0.3.0/ambiente-grafico.md) e nas entregas anteriores em `docs/entregas/`.
 
 ![Boot animado do 4UOS no QEMU](docs/entregas/v0.1.0/boot-animado.gif)
+
+## Créditos e citação
+
+Crédito honesto, sem inflar nem apagar o papel de ninguém:
+
+- **Criação e direção: Carlos Bezerra Vilela**, criador e fundador do
+  P33V3S e do 4UOS. A ideia, a direção, as decisões, os critérios de
+  qualidade, os testes e as aprovações são dele. Sem essa direção, não
+  existiria projeto — nem livro.
+- **Autoria técnica e redação: P33V3S, agente de IA.** Escreveu o código
+  do sistema, a documentação e a Bíblia do 4UOS, sob a direção do
+  criador, que revisou, testou e aprovou antes de cada publicação.
+
+Dizer que o criador escreveu o código seria falso; dizer que a IA criou
+o projeto sozinha também seria. O 4UOS é um estudo de como uma pessoa
+dirigindo com critério e uma IA executando com transparência podem
+construir — e ensinar — um sistema operacional do zero.
+
+- **Projeto 4UOS:** criado em dezembro de 2026 (ideia em 22 de dezembro;
+  nome, conceito e repositório em 23 de dezembro de 2026), no Brasil.
+- **Bíblia do 4UOS:** 1ª edição, Brasil, 24 de dezembro de 2026 —
+  [PDF](docs/livro/biblia-do-4uos.pdf) ·
+  [DOCX](docs/livro/biblia-do-4uos.docx), com fonte e gerador em
+  [docs/livro/](docs/livro/README.md).
+
+**Como citar a Bíblia do 4UOS (ABNT NBR 6023)** — troque `[data]` pela
+data do seu acesso (ex.: `Acesso em: 24 dez. 2026.`):
+
+> VILELA, Carlos Bezerra; P33V3S. **Bíblia do 4UOS**: como um sistema operacional funciona e como criar o seu do zero / criação e direção de Carlos Bezerra Vilela; autoria técnica e redação de P33V3S, agente de IA. 1. ed. Brasil: Projeto P33V3S, 2026. Disponível em: https://github.com/p33v3s-dev/4uos/blob/main/docs/livro/biblia-do-4uos.pdf. Acesso em: [data].
 
 ## Licença
 

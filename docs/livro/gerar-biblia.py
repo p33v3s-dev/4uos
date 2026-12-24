@@ -219,10 +219,37 @@ def campo(paragrafo, instrucao):
             el = OxmlElement("w:instrText"); el.set(qn("xml:space"), "preserve"); el.text = valor
         run._r.append(el)
 
+# Identificação bibliográfica da obra (capa, folha de rosto e citação).
+# A autoria aparece no livro por pedido expresso do criador.
+AUTORES = "Carlos Bezerra Vilela e P33V3S (agente de IA)"
+# Papéis, com sinceridade: nem inflar nem apagar o crédito de ninguém.
+PAPEL_CARLOS = "Criação e direção: Carlos Bezerra Vilela, criador e fundador do P33V3S e do 4UOS"
+PAPEL_P33V3S = "Autoria técnica e redação: P33V3S, agente de IA"
+DATA_CRIACAO = "24 de dezembro de 2026"
+EDICAO = "1ª edição"
+LOCAL = "Brasil"
+URL_LIVRO = "https://github.com/p33v3s-dev/4uos/blob/main/docs/livro/biblia-do-4uos.pdf"
+# Referência ABNT NBR 6023 pronta para copiar; quem cita troca [data]
+# pela data real do acesso (ex.: Acesso em: 24 dez. 2026.).
+CITACAO_ABNT = (
+    "VILELA, Carlos Bezerra; P33V3S. Bíblia do 4UOS: como um sistema "
+    "operacional funciona e como criar o seu do zero / criação e direção "
+    "de Carlos Bezerra Vilela; autoria técnica e redação de P33V3S, "
+    "agente de IA. 1. ed. Brasil: "
+    f"Projeto P33V3S, 2026. Disponível em: {URL_LIVRO}. Acesso em: [data]."
+)
+
 def montar():
     for fn in DIAGRAMAS.values():
         fn()
     doc = Document()
+    # Metadados do arquivo: autor e título aparecem nas propriedades do DOCX.
+    props = doc.core_properties
+    props.title = "Bíblia do 4UOS"
+    props.subject = "Como um sistema operacional funciona e como criar o seu do zero"
+    props.author = AUTORES
+    props.keywords = "4UOS, sistema operacional, bootloader, kernel, drivers, Rust"
+    props.comments = f"{EDICAO}, {LOCAL}, {DATA_CRIACAO}."
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
     sec.top_margin = sec.bottom_margin = Cm(2.2)
@@ -276,23 +303,89 @@ def montar():
         doc.add_paragraph().paragraph_format.space_after = Pt(6)
 
     # ---- capa ----
-    for _ in range(5): doc.add_paragraph()
-    p("4UOS", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=54, negrito=True, cor=ROXO_ESC)
+    p("4UOS", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=44, negrito=True, cor=ROXO_ESC)
     p("for-you-OS · para você", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=16, cor=CINZA)
-    doc.add_paragraph()
-    p("A BÍBLIA DO 4UOS", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=34, negrito=True, cor=PRETO)
+    p("A BÍBLIA DO 4UOS", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=30, negrito=True, cor=PRETO)
     p("Como um sistema operacional funciona — e como construir o seu, do zero",
       alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=15, cor=ROXO)
-    doc.add_paragraph()
     tela = os.path.join(TELAS, "05-area-de-trabalho.png")
     if os.path.exists(tela): figura(tela, "A área de trabalho do 4UOS, sistema estudado neste livro.")
     p("Bootloader · Kernel · Drivers · Ambiente gráfico · Compilação · ISO",
       alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12, cor=CINZA)
-    p("Material educacional original do projeto 4UOS — licença BSD de duas cláusulas",
-      alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=11, cor=CINZA)
+    p(PAPEL_CARLOS, alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12.5, negrito=True, cor=PRETO)
+    p(PAPEL_P33V3S, alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12.5, negrito=True, cor=PRETO)
+    p(f"{EDICAO} · {LOCAL} · {DATA_CRIACAO}",
+      alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12, cor=CINZA)
     doc.add_page_break()
 
-    # ---- folha de rosto / originalidade ----
+    # ---- folha de rosto: autoria, ficha e como citar ----
+    p(PAPEL_CARLOS, alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=13, negrito=True, cor=PRETO)
+    p(PAPEL_P33V3S, alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=13, negrito=True, cor=PRETO)
+    doc.add_paragraph()
+    p("A BÍBLIA DO 4UOS", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=26, negrito=True, cor=PRETO)
+    p("Como um sistema operacional funciona — e como construir o seu, do zero",
+      alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=13, cor=ROXO)
+    doc.add_paragraph()
+    p(f"{EDICAO}", alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12, cor=CINZA)
+    p(LOCAL, alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12, cor=CINZA)
+    p(DATA_CRIACAO, alinhamento=WD_ALIGN_PARAGRAPH.CENTER, tam=12, cor=CINZA)
+    doc.add_paragraph()
+
+    doc.add_heading("Ficha catalográfica", level=2)
+    tabela([
+        ["Campo", "Descrição"],
+        ["Criação e direção", "Carlos Bezerra Vilela — criador e fundador do P33V3S e do 4UOS: ideia, direção, decisões, critérios, testes e aprovações"],
+        ["Autoria técnica e redação", "P33V3S, agente de IA — escreveu o código, a documentação e este livro sob a direção do criador"],
+        ["Título", "Bíblia do 4UOS: como um sistema operacional funciona e como criar o seu do zero"],
+        ["Edição", EDICAO],
+        ["Local e data", f"{LOCAL}, {DATA_CRIACAO}"],
+        ["Publicação", "Projeto P33V3S — documento eletrônico (PDF e DOCX)"],
+        ["Assuntos", "Sistemas operacionais; bootloader; kernel; drivers; ambiente gráfico; Rust"],
+        ["Endereço", URL_LIVRO],
+    ])
+
+    doc.add_heading("Como citar (ABNT NBR 6023)", level=2)
+    p("Para usar este livro como referência em trabalho acadêmico, copie a referência abaixo "
+      "e troque [data] pela data em que você acessou o documento (por exemplo: Acesso em: 24 dez. 2026.):")
+    # Referência com o título em negrito, como pede a NBR 6023.
+    par = doc.add_paragraph()
+    par.paragraph_format.left_indent = Cm(0.8)
+    par.paragraph_format.right_indent = Cm(0.8)
+    for texto, negrito in (
+        ("VILELA, Carlos Bezerra; P33V3S. ", False),
+        ("Bíblia do 4UOS", True),
+        (": como um sistema operacional funciona e como criar o seu do zero / "
+         "criação e direção de Carlos Bezerra Vilela; autoria técnica e redação "
+         "de P33V3S, agente de IA. "
+         f"1. ed. Brasil: Projeto P33V3S, 2026. Disponível em: {URL_LIVRO}. "
+         "Acesso em: [data].", False),
+    ):
+        run = par.add_run(texto); run.bold = negrito; run.font.size = Pt(11)
+
+    # ---- créditos: quem fez o quê, com sinceridade ----
+    doc.add_heading("Créditos: quem fez o quê", level=1)
+    p("Este livro registra a autoria com honestidade, porque crédito justo também faz parte do aprendizado. "
+      "Carlos Bezerra Vilela é o criador e fundador do P33V3S e do 4UOS. A ideia, a direção, as decisões, "
+      "os critérios de qualidade, os testes e as aprovações são dele: foi ele quem definiu o que o sistema "
+      "deveria ser, corrigiu o rumo quando algo não servia, exigiu a documentação completa e decidiu o que "
+      "podia ser publicado. Sem essa direção, não existiria projeto — nem este livro.")
+    p("P33V3S, agente de inteligência artificial, escreveu o código do sistema, a documentação e o texto "
+      "deste livro, sob a direção do criador. Isso significa, sem rodeios: as linhas de Rust, os comentários, "
+      "os diagramas, o manual e os capítulos que você está lendo foram produzidos por uma IA trabalhando como "
+      "professora, mentora e co-piloto de conhecimento — e revisados, testados e aprovados pelo criador antes "
+      "de cada publicação.")
+    p("Nenhum dos dois créditos apaga o outro. Dizer que o criador escreveu o código seria falso; dizer que a "
+      "IA criou o projeto sozinha também seria. O 4UOS é, justamente, um estudo de como uma pessoa dirigindo "
+      "com critério e uma IA executando com transparência podem construir — e ensinar — um sistema operacional "
+      "do zero. Quem citar esta obra deve preservar essa distinção: criação e direção de Carlos Bezerra Vilela; "
+      "autoria técnica e redação de P33V3S, agente de IA.")
+    tabela([
+        ["Quem", "O que fez"],
+        ["Carlos Bezerra Vilela (criador e fundador)", "Ideia e propósito; direção do projeto; decisões de nome, visual, licença e tecnologia; critérios de qualidade; testes no painel e na ISO; aprovações de publicação; exigência de documentação completa e desta nota de créditos."],
+        ["P33V3S (agente de IA)", "Implementação do bootloader, do kernel, dos drivers e do ambiente gráfico; comentários e documentação; manual, mapa do projeto e este livro, incluindo diagramas e exercícios — sempre sob a direção e a aprovação do criador."],
+    ])
+
+    # ---- originalidade ----
     doc.add_heading("Sobre este livro", level=1)
     p("Este livro foi escrito para o projeto 4UOS, um sistema operacional de aprendizagem construído do zero em Rust. "
       "O texto, os diagramas e os exemplos são originais, criados para esta obra em palavras próprias; as capturas de tela "
