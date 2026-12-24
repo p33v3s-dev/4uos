@@ -12,6 +12,13 @@ ordem e a companhia importam tanto quanto cada comando sozinho).
 
 ## Mapa de pastas e arquivos
 
+O inventário completo — **cada pasta e cada arquivo do projeto, sem
+exceção**, com tipo, origem e se pode editar à mão — está no
+[capítulo 09 — Mapa do projeto](09-mapa-do-projeto.md). Cada pasta
+principal também tem um `README.md` próprio explicando a pasta e
+listando seus arquivos. Aqui embaixo fica o mapa resumido, focado no
+código, para orientar a leitura.
+
 ```text
 4uos/
 ├── README.md                  apresentação e estado do projeto

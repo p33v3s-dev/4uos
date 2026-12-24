@@ -143,6 +143,7 @@ código-fonte comentado passo a passo no mesmo espírito:
 - [06 — Glossário](docs/manual/06-glossario.md)
 - [07 — Problemas comuns](docs/manual/07-problemas-comuns.md)
 - [08 — Limitações, escopo e requisitos](docs/manual/08-limitacoes-escopo-e-requisitos.md)
+- [09 — Mapa do projeto: cada pasta e cada arquivo](docs/manual/09-mapa-do-projeto.md)
 - [Galeria de telas](docs/telas/README.md)
 
 E a **documentação do código-fonte** mora no próprio código: cada
