@@ -136,6 +136,10 @@ código-fonte comentado passo a passo no mesmo espírito:
 - [Manual do 4UOS — índice](docs/manual/README.md)
 - 📖 Bíblia do 4UOS: [PDF](docs/livro/biblia-do-4uos.pdf) · [DOCX](docs/livro/biblia-do-4uos.docx) — livro completo e original — criação e direção de Carlos Bezerra Vilela, criador e fundador do P33V3S e do 4UOS; autoria técnica e redação de P33V3S, agente de IA — 1ª edição, Brasil, 24 de dezembro de 2026, ensinando passo a passo como o sistema funciona e como criar o seu; fonte e gerador em [docs/livro/](docs/livro/README.md)
 
+  **Como citar (ABNT NBR 6023):**
+
+  > VILELA, Carlos Bezerra; P33V3S. **Bíblia do 4UOS**: como um sistema operacional funciona e como criar o seu do zero / criação e direção de Carlos Bezerra Vilela; autoria técnica e redação de P33V3S, agente de IA. 1. ed. Brasil: Projeto P33V3S, 2026. Disponível em: https://github.com/p33v3s-dev/4uos/blob/main/docs/livro/biblia-do-4uos.pdf. Acesso em: [data].
+
 - [00 — Visão geral: o que é cada peça](docs/manual/00-visao-geral.md)
 - [01 — Como usar](docs/manual/01-como-usar.md)
 - [02 — Como compilar do zero](docs/manual/02-como-compilar.md)
