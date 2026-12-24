@@ -1,0 +1,17 @@
+# Kernel do 4UOS: Rust no_std, alvo bare-metal x86_64-unknown-none.
+# Sem dependências além da crate `comum` (o contrato BootInfo): nesta
+# entrega o kernel fala direto com framebuffer, teclado PS/2 e TSC,
+# para o criador ver exatamente o que a máquina entrega.
+[package]
+name = "kernel"
+version = "0.2.0"
+edition = "2021"
+description = "Kernel do 4UOS em Rust no_std (x86_64-unknown-none)"
+license = "BSD-2-Clause"
+
+[dependencies]
+comum = { path = "../comum" }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"

@@ -242,6 +242,55 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
     return len(frames), duracoes
 
 
+# Caracteres que o kernel sabe escrever na tela (modo detalhado).
+# A ordem importa: o kernel acha o glifo pelo índice neste texto, que
+# também é gerado em kernel/assets/fonte.rs para os dois concordarem.
+CARACTERES_KERNEL = (
+    " !\"#$%&'()*+,-./0123456789:;<=>?@"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
+    "abcdefghijklmnopqrstuvwxyz{|}~"
+    "áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ·—"
+)
+
+
+def gerar_fonte_kernel() -> None:
+    """Gera o atlas de glifos do kernel: uma máscara alpha por caractere.
+
+    O kernel escreve mensagens com números reais (memória, hora,
+    resolução), então não dá para pré-renderizar a linha inteira como no
+    bootloader. Em vez disso, pré-renderizamos cada caractere em fonte
+    suave (Noto Sans, anti-aliasing) numa célula fixa, e o kernel só
+    carimba os glifos um ao lado do outro — texto de verdade, nada de
+    fonte bitmap quadrada desenhada por código.
+    """
+    saida = RAIZ / "kernel" / "assets"
+    saida.mkdir(parents=True, exist_ok=True)
+    celula_l, celula_a = 14, 26
+    escala = 2
+    fonte = ImageFont.truetype(FONTE_REGULAR, 21 * escala)
+    atlas = bytearray()
+    for caractere in CARACTERES_KERNEL:
+        mascara = Image.new("L", (celula_l * escala, celula_a * escala), 0)
+        desenho = ImageDraw.Draw(mascara)
+        caixa = desenho.textbbox((0, 0), caractere, font=fonte)
+        # Centraliza o glifo na célula, na horizontal e na vertical.
+        x = (celula_l * escala - (caixa[2] - caixa[0])) // 2 - caixa[0]
+        y = (celula_a * escala - (caixa[3] - caixa[1])) // 2 - caixa[1]
+        desenho.text((x, y), caractere, font=fonte, fill=255)
+        mascara = mascara.resize((celula_l, celula_a), Image.LANCZOS)
+        atlas += mascara.tobytes()
+    (saida / "fonte.alpha").write_bytes(bytes(atlas))
+    caracteres_rust = CARACTERES_KERNEL.replace("\\", "\\\\").replace('"', '\\"')
+    (saida / "fonte.rs").write_text(
+        "// Gerado por scripts/gerar-assets.py — não editar à mão.\n"
+        "// Atlas de glifos do kernel: máscara alpha por caractere,\n"
+        "// na ordem de CARACTERES, célula fixa abaixo.\n"
+        f"pub const CELULA: (u32, u32) = ({celula_l}, {celula_a});\n"
+        f'pub const CARACTERES: &str = "{caracteres_rust}";\n'
+    )
+    print(f"fonte.alpha: {len(atlas)} bytes ({len(CARACTERES_KERNEL)} glifos)")
+
+
 def main() -> None:
     SAIDA.mkdir(parents=True, exist_ok=True)
     logo = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else LOGO_PADRAO
@@ -276,7 +325,7 @@ def main() -> None:
         "[ OK ] Memória do boot preparada pelo firmware",
         "[ OK ] Animação da logo carregada: 60 frames",
         "[ OK ] Teclado lido pelo Simple Text Input do UEFI",
-        "[ .. ] Kernel será inicializado na próxima etapa (v0.2.0)",
+        "[ OK ] Kernel carregado da partição EFI e pronto para assumir",
         "Pressione Esc para voltar à abertura",
     ]
     for i, linha in enumerate(linhas_detalhe, start=1):
@@ -301,6 +350,8 @@ def main() -> None:
         f"pub const ANIMACAO_DURACOES_MS: [u16; {total_frames}] = [{dur}];"
     )
     (SAIDA / "assets.rs").write_text("\n".join(linhas) + "\n")
+
+    gerar_fonte_kernel()
 
     for arquivo in sorted(SAIDA.iterdir()):
         print(f"{arquivo.name}: {arquivo.stat().st_size} bytes")

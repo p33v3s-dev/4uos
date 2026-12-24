@@ -12,3 +12,6 @@ license = "BSD-2-Clause"
 [profile.release]
 panic = "abort"
 opt-level = "s"
+
+[dependencies]
+comum = { path = "../comum" }

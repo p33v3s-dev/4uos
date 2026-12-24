@@ -1,0 +1,9 @@
+# Crate compartilhada entre bootloader e kernel: só o contrato BootInfo.
+# Sem dependências e sem std, para compilar nos dois alvos
+# (x86_64-unknown-uefi no bootloader, x86_64-unknown-none no kernel).
+[package]
+name = "comum"
+version = "0.2.0"
+edition = "2021"
+description = "Contrato BootInfo entre o bootloader e o kernel do 4UOS"
+license = "BSD-2-Clause"

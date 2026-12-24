@@ -39,7 +39,7 @@ Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquin
 
 ## Estado
 
-Etapas 1–7 aprovadas. Entrega atual: **v0.1.2** — bootloader em Rust com a tela de abertura idêntica ao conceito (animação real da logo em loop, sem círculo girando) e modo detalhado alternado com **Esc**, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.1.0/acorda.md](docs/entregas/v0.1.0/acorda.md), [visual.md](docs/entregas/v0.1.0/visual.md) e [docs/entregas/v0.1.2/esc-modo-detalhado.md](docs/entregas/v0.1.2/esc-modo-detalhado.md).
+Etapas 1–7 aprovadas. Entrega atual: **v0.2.0 — Kernel assume** — o bootloader acende a abertura animada, carrega o kernel, entrega o `BootInfo`, sai dos boot services e o kernel continua a mesma animação sem piscar, com modo detalhado próprio via **Esc** (memória, hora do RTC, teclado PS/2), testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.2.0/kernel-assume.md](docs/entregas/v0.2.0/kernel-assume.md) e nas entregas anteriores em `docs/entregas/`.
 
 ![Boot animado do 4UOS no QEMU](docs/entregas/v0.1.0/boot-animado.gif)
 

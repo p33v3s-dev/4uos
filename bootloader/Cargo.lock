@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "bootloader"
 version = "0.1.0"
+dependencies = [
+ "comum",
+]
+
+[[package]]
+name = "comum"
+version = "0.2.0"
