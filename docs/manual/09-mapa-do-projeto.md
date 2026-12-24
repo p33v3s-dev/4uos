@@ -582,9 +582,9 @@ O livro completo do projeto em DOCX, com fonte editável, gerador, diagramas ori
 
 | Arquivo | Tipo | Tamanho | O que é e para que serve | Editar à mão? |
 |---|---|---|---|---|
-| `docs/livro/README.md` | documento | 0.7 KiB | Explica o livro, como regenerar e a nota de originalidade. | Sim, à mão |
-| `docs/livro/biblia-do-4uos.docx` | documento | 1138.5 KiB | A Bíblia do 4UOS pronta para ler: 52 páginas, 7 partes, 21 capítulos, diagramas originais e exercícios. | Não: regenerar com gerar-biblia.py |
-| `docs/livro/biblia-do-4uos.pdf` | documento | 1,1 MiB | A Bíblia do 4UOS em PDF, gerada do DOCX, pronta para ler em qualquer aparelho. | Não: regenerar do DOCX |
+| `docs/livro/README.md` | documento | 1,9 KiB | Explica o livro, os papéis de autoria, como regenerar e a citação ABNT. | Sim, à mão |
+| `docs/livro/biblia-do-4uos.docx` | documento | 1140,1 KiB | A Bíblia do 4UOS pronta para ler: 54 páginas, 7 partes, 21 capítulos, ficha catalográfica, créditos e citação ABNT. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/biblia-do-4uos.pdf` | documento | 1271,7 KiB | A Bíblia do 4UOS em PDF, gerada do DOCX, pronta para ler em qualquer aparelho. | Não: regenerar do DOCX |
 | `docs/livro/conteudo.py` | código | 53.1 KiB | Fonte editável do texto do livro, capítulo a capítulo. | Sim, à mão |
 | `docs/livro/figuras/fig-bootinfo.png` | figura | 45.6 KiB | Diagrama original desenhado por script para o livro: bootinfo. | Não: regenerar com gerar-biblia.py |
 | `docs/livro/figuras/fig-camadas.png` | figura | 56.9 KiB | Diagrama original desenhado por script para o livro: camadas. | Não: regenerar com gerar-biblia.py |
@@ -596,8 +596,8 @@ O livro completo do projeto em DOCX, com fonte editável, gerador, diagramas ori
 | `docs/livro/figuras/fig-memoria.png` | figura | 48.0 KiB | Diagrama original desenhado por script para o livro: memoria. | Não: regenerar com gerar-biblia.py |
 | `docs/livro/figuras/fig-ps2.png` | figura | 53.0 KiB | Diagrama original desenhado por script para o livro: ps2. | Não: regenerar com gerar-biblia.py |
 | `docs/livro/figuras/fig-tempo.png` | figura | 48.0 KiB | Diagrama original desenhado por script para o livro: tempo. | Não: regenerar com gerar-biblia.py |
-| `docs/livro/gerar-biblia.py` | código | 21.8 KiB | Gerador documentado que monta o DOCX a partir do conteúdo e das figuras. | Sim, à mão |
-| `docs/livro/prova/biblia-do-4uos.pdf` | documento | 1248.0 KiB | PDF de prova da renderização do livro para conferência visual. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/gerar-biblia.py` | código | 28,1 KiB | Gerador documentado que monta o DOCX a partir do conteúdo e das figuras. | Sim, à mão |
+| `docs/livro/prova/biblia-do-4uos.pdf` | documento | 1271,7 KiB | PDF de prova da renderização do livro para conferência visual. | Não: regenerar com gerar-biblia.py |
 | `docs/livro/prova/pagina15-15.png` | figura | 117.6 KiB | Amostra de página interna usada na conferência visual. | Não: regenerar com gerar-biblia.py |
 
 ## Conferência de cobertura

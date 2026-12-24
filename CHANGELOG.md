@@ -7,7 +7,8 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Não lançado]
 
 ### Adicionado
-- Bíblia do 4UOS em DOCX (`docs/livro/biblia-do-4uos.docx`): livro original de 52 páginas, 7 partes e 21 capítulos, diagramas inéditos, exercícios e glossário, ensinando como o sistema funciona e como replicar/criar um SO do zero.
+- Autoria e citação da Bíblia do 4UOS: capa e folha de rosto com papéis claros (criação e direção de Carlos Bezerra Vilela, criador e fundador; autoria técnica e redação de P33V3S, agente de IA), 1ª edição, Brasil, 24 de dezembro de 2026, ficha catalográfica, nota de créditos transparente e referência ABNT NBR 6023 no livro e nos READMEs.
+- Bíblia do 4UOS em DOCX (`docs/livro/biblia-do-4uos.docx`): livro original de 54 páginas, 7 partes e 21 capítulos, diagramas inéditos, exercícios e glossário, ensinando como o sistema funciona e como replicar/criar um SO do zero.
 
 - **Mapa completo do projeto**: novo capítulo 09 do manual
   (`docs/manual/09-mapa-do-projeto.md`) explicando para que serve cada
