@@ -1,0 +1,7 @@
+# O kernel é ligado com o nosso script (kernel/linker.ld), que o coloca
+# em endereços físicos a partir de 1 MiB, sem relocação (static): o
+# bootloader copia os segmentos e salta, sem interpretador dinâmico.
+# Build a partir da pasta kernel/ (scripts/build-image.sh faz isso),
+# para este config ser encontrado e o caminho do linker.ld bater.
+[target.x86_64-unknown-none]
+rustflags = ["-C", "link-arg=-Tlinker.ld", "-C", "relocation-model=static"]

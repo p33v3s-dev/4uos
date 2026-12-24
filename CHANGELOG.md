@@ -6,6 +6,27 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-24
+
+### Adicionado
+
+- **Kernel assume**: o bootloader carrega o kernel (`EFI/BOOT/KERNEL.ELF`)
+  da partição EFI, entrega o `BootInfo` (crate `comum`: framebuffer
+  aceso, estado da animação, mapa de memória, hora do RTC), sai dos
+  boot services e salta para o kernel Rust `no_std`
+  (`x86_64-unknown-none`), que continua a animação do frame seguinte,
+  sem piscar, igual ao Windows.
+- Modo detalhado **do kernel** com Esc: mensagens próprias com dados
+  reais (resolução, frame da entrega, regiões e MiB de memória, hora
+  do RTC), teclado PS/2 e tempo pelo TSC, sem firmware.
+- Fonte suave do kernel (atlas de glifos pré-renderizado) para escrever
+  mensagens com números reais; log de diagnóstico do boot na serial.
+
+### Alterado
+
+- Imagem FAT de 6 MiB para 12 MiB (bootloader + kernel, cada um com os
+  assets da animação); ISO de ~12,4 MiB, só na release, sem compactar.
+
 ## [0.1.2] - 2026-12-23
 
 ### Adicionado

@@ -9,7 +9,7 @@ Data: 23 de dezembro de 2026. Estado: rascunho para aprovação do criador. **Na
 | Entrega | O que entrega | Critério de aceite | Requisitos |
 |---|---|---|---|
 | v0.1.0 — Acorda | Ferramentas instaladas, repositório local estruturado, bootloader UEFI em Rust que desenha na tela (framebuffer) e para. | Imagem boota no QEMU+OVMF e mostra a tela inicial do 4UOS. | RF-01 (parcial) |
-| v0.2.0 — Kernel assume | Bootloader carrega o kernel, entrega BootInfo, sai dos boot services; kernel desenha e escreve mensagens. | Kernel roda fora dos boot services e mostra mensagens de boot. | RF-01 |
+| v0.2.0 — Kernel assume | Bootloader carrega o kernel, entrega BootInfo, sai dos boot services; kernel continua a animação sem piscar e escreve mensagens próprias (Esc detalhado do kernel). | Kernel roda fora dos boot services, animação contínua na transição e mensagens reais no QEMU. | RF-01, RF-02, RF-03 |
 | v0.1.2 — Esc detalhado | Esc alterna o modo detalhado na abertura (antecipado: Ctrl+Alt+Del reinicia ou entra na BIOS). | Esc mostra mensagens reais e Esc de novo volta, no QEMU. | RF-03 |
 | v0.3.0 — Logo animada | Abertura com logo animada do P33V3S, sem círculo; modo detalhado via Esc. | Animação contínua e modo detalhado funcionando no QEMU. | RF-02, RF-03 |
 | v0.4.0 — Entrada e relógio de hardware | Drivers PS/2 (teclado/mouse), RTC e temporizador; interrupções. | Teclas, mouse e hora lidos e mostrados em tela de diagnóstico. | RF-09, RF-10 (parcial) |
