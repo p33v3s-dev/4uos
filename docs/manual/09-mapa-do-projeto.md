@@ -584,6 +584,7 @@ O livro completo do projeto em DOCX, com fonte editável, gerador, diagramas ori
 |---|---|---|---|---|
 | `docs/livro/README.md` | documento | 0.7 KiB | Explica o livro, como regenerar e a nota de originalidade. | Sim, à mão |
 | `docs/livro/biblia-do-4uos.docx` | documento | 1138.5 KiB | A Bíblia do 4UOS pronta para ler: 52 páginas, 7 partes, 21 capítulos, diagramas originais e exercícios. | Não: regenerar com gerar-biblia.py |
+| `docs/livro/biblia-do-4uos.pdf` | documento | 1,1 MiB | A Bíblia do 4UOS em PDF, gerada do DOCX, pronta para ler em qualquer aparelho. | Não: regenerar do DOCX |
 | `docs/livro/conteudo.py` | código | 53.1 KiB | Fonte editável do texto do livro, capítulo a capítulo. | Sim, à mão |
 | `docs/livro/figuras/fig-bootinfo.png` | figura | 45.6 KiB | Diagrama original desenhado por script para o livro: bootinfo. | Não: regenerar com gerar-biblia.py |
 | `docs/livro/figuras/fig-camadas.png` | figura | 56.9 KiB | Diagrama original desenhado por script para o livro: camadas. | Não: regenerar com gerar-biblia.py |
