@@ -7,6 +7,7 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Não lançado]
 
 ### Adicionado
+- Bíblia do 4UOS em DOCX (`docs/livro/biblia-do-4uos.docx`): livro original de 52 páginas, 7 partes e 21 capítulos, diagramas inéditos, exercícios e glossário, ensinando como o sistema funciona e como replicar/criar um SO do zero.
 
 - **Mapa completo do projeto**: novo capítulo 09 do manual
   (`docs/manual/09-mapa-do-projeto.md`) explicando para que serve cada

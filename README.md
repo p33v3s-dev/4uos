@@ -134,6 +134,7 @@ leiga — compreender como o sistema funciona a fundo, e o
 código-fonte comentado passo a passo no mesmo espírito:
 
 - [Manual do 4UOS — índice](docs/manual/README.md)
+- 📖 [Bíblia do 4UOS (DOCX, 52 páginas)](docs/livro/biblia-do-4uos.docx) — livro completo e original ensinando passo a passo como o sistema funciona e como criar o seu; fonte e gerador em [docs/livro/](docs/livro/README.md)
 - [00 — Visão geral: o que é cada peça](docs/manual/00-visao-geral.md)
 - [01 — Como usar](docs/manual/01-como-usar.md)
 - [02 — Como compilar do zero](docs/manual/02-como-compilar.md)
