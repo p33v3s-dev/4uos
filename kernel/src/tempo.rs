@@ -98,28 +98,14 @@ fn ciclos_por_ms() -> u64 {
     ciclos
 }
 
-/// Espera `ms` milissegundos vigiando o teclado em fatias curtas.
-/// Devolve `true` se o Esc foi apertado durante a espera — é assim que
-/// a abertura responde ao Esc sem parar a animação, igual ao bootloader.
-pub fn esperar_com_esc(ms: u32) -> bool {
-    let alvo = ler_tsc() + ciclos_por_ms() * ms as u64;
-    loop {
-        if crate::teclado::esc_pressionado() {
-            return true;
-        }
-        if ler_tsc() >= alvo {
-            return crate::teclado::esc_pressionado();
-        }
-        // `pause` avisa o processador que estamos esperando em laço:
-        // economiza energia e não atrapalha o outro núcleo virtual.
-        // SAFETY: `pause` é só uma dica de espera, sem efeito colateral.
-        unsafe {
-            core::arch::asm!("pause", options(nomem, nostack, preserves_flags));
-        }
-    }
+/// Milissegundos desde que o kernel começou a contar (relógio
+/// monotônico pelo TSC): serve para ritmar animação, fade e o
+/// redesenho de cada segundo sem depender da hora do RTC.
+pub fn agora_ms() -> u64 {
+    ler_tsc() / ciclos_por_ms()
 }
 
-/// Espera `ms` milissegundos sem olhar o teclado (drenagem do Esc).
+/// Espera `ms` milissegundos (drenagem de tecla, pausas curtas).
 pub fn esperar(ms: u32) {
     let alvo = ler_tsc() + ciclos_por_ms() * ms as u64;
     while ler_tsc() < alvo {

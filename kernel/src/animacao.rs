@@ -11,7 +11,7 @@
 //! os mesmos arquivos do bootloader, incluídos aqui por referência:
 //! uma fonte só da arte, sem cópia que possa dessincronizar.
 
-use crate::tela::Tela;
+use crate::drivers::tela::Tela;
 use comum::EstadoAnimacao;
 
 /// Dimensões e durações dos assets, geradas por scripts/gerar-assets.py

@@ -15,7 +15,7 @@ dentro da máquina virtual, sem tocar no seu sistema.
    https://github.com/p33v3s-dev/4uos/releases
 2. Na release desejada (a mais recente fica marcada como *Latest*), baixe
    o arquivo `4uos-<versão>.iso` anexado à release — por exemplo,
-   `4uos-v0.2.0.iso`. A ISO fica só na release, sem compactar e fora do
+   `4uos-v0.3.0.iso`. A ISO fica só na release, sem compactar e fora do
    repositório, para economizar espaço: é baixar e usar direto.
 3. Baixe também o arquivo `4uos-<versão>.iso.sha256` anexado à release.
 
@@ -25,9 +25,9 @@ O SHA256 é a "impressão digital" do arquivo: se um único byte mudar no
 download, o código muda inteiro. Conferir garante que a ISO chegou íntegra.
 
 - **Windows (PowerShell):**
-  `Get-FileHash .\4uos-v0.2.0.iso -Algorithm SHA256`
+  `Get-FileHash .\4uos-v0.3.0.iso -Algorithm SHA256`
 - **Linux/macOS:**
-  `sha256sum 4uos-v0.2.0.iso`
+  `sha256sum 4uos-v0.3.0.iso`
 
 Compare o código mostrado com o do arquivo `.sha256` da release. Se forem
 iguais, a ISO está perfeita. Se forem diferentes, baixe de novo.
@@ -65,25 +65,27 @@ O ponto mais importante: a VM precisa ser **UEFI**, não BIOS legado. O
 ```bash
 qemu-system-x86_64 -machine q35 -m 512M \
   -bios /usr/share/OVMF/OVMF_CODE_4M.fd \
-  -cdrom 4uos-v0.2.0.iso -boot d
+  -cdrom 4uos-v0.3.0.iso -boot d
 ```
 
 O `-bios` com o OVMF é o firmware UEFI; o `-cdrom` anexa a ISO como CD e
 o `-boot d` manda dar boot pelo CD.
 
-## 4. O que esperar nesta versão (v0.2.0)
+## 4. O que esperar nesta versão (v0.3.0)
 
-Ao ligar, aparece a tela de abertura do 4UOS: fundo preto, a logo animada
-do P33V3S em loop (a luz passando pela cauda), o nome **4UOS**,
-"Iniciando o sistema" e a dica "Pressione Esc para ver os detalhes".
-Nos primeiros segundos quem desenha é o bootloader; em seguida o
-**kernel assume** sem a tela piscar — a animação continua do mesmo
-frame. Apertar **Esc** alterna para o modo detalhado: no começo, as
-mensagens do bootloader; depois da entrega, as do kernel, com memória
-e hora reais. Esc de novo volta à abertura. (Ctrl+Alt+Del não é
-usado: reinicia a máquina ou entra na BIOS.) Login e área de trabalho
-vêm nas próximas versões. Para desligar, feche a janela da máquina
-virtual.
+Ao ligar, aparece a tela de abertura do 4UOS com a logo animada; o
+**kernel assume** sem a tela piscar e, após alguns segundos, faz fade
+para a **tela de login** (layout idêntico ao Windows, arte própria).
+A senha desta entrega é de demonstração pública: **`4uos`** — digite e
+aperte Enter (ou clique na seta). Você cai na **área de trabalho**
+estilo KDE, já com a janela do **relógio** aberta: arraste pela barra
+de título, minimize, maximize, feche no X e reabra pelo ícone ou pela
+barra de tarefas. O lançador (logo, canto inferior esquerdo) abre o
+menu. **Esc** na abertura/login alterna o modo detalhado.
+**Ctrl+Alt+F2** abre o Shell de texto (só login: qualquer usuário,
+senha `4uos`) e **Ctrl+Alt+F1** volta à tela gráfica como estava.
+(Ctrl+Alt+Del não é usado: reinicia a máquina ou entra na BIOS.)
+Para desligar, feche a janela da máquina virtual.
 
 ## Problemas comuns
 

@@ -249,7 +249,7 @@ CARACTERES_KERNEL = (
     " !\"#$%&'()*+,-./0123456789:;<=>?@"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
     "abcdefghijklmnopqrstuvwxyz{|}~"
-    "áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ·—"
+    "áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ·—●→←✓°"
 )
 
 
@@ -289,6 +289,123 @@ def gerar_fonte_kernel() -> None:
         f'pub const CARACTERES: &str = "{caracteres_rust}";\n'
     )
     print(f"fonte.alpha: {len(atlas)} bytes ({len(CARACTERES_KERNEL)} glifos)")
+
+
+# ---------------------------------------------------------------------------
+# Ambiente gráfico (v0.3.0): fontes proporcionais, avatar e cursor
+# ---------------------------------------------------------------------------
+# A fonte de célula fixa do modo detalhado continua existindo, mas login,
+# área de trabalho e janela pedem texto proporcional de verdade, em vários
+# tamanhos e pesos — como no conceito aprovado. Pré-renderizamos cada
+# glifo com anti-aliasing (supersampling 2x) e guardamos a largura de
+# avanço de cada caractere; o kernel só carimba as máscaras.
+
+FONTES_GRAFICO = [
+    # (nome, arquivo da fonte, tamanho em px)
+    ("pequena", FONTE_REGULAR, 15),
+    ("normal", FONTE_REGULAR, 19),
+    ("leve", FONTE_LIGHT, 19),
+    ("media", FONTE_REGULAR, 23),
+    ("negrito", FONTE_BOLD, 21),
+    ("titulo", FONTE_BOLD, 38),
+    ("grande", FONTE_BOLD, 62),
+]
+
+
+def gerar_fontes_grafico() -> None:
+    """Gera um atlas proporcional por tamanho/peso em kernel/assets/."""
+    saida = RAIZ / "kernel" / "assets"
+    saida.mkdir(parents=True, exist_ok=True)
+    linhas = [
+        "// Gerado por scripts/gerar-assets.py — não editar à mão.",
+        "// Fontes proporcionais do ambiente gráfico: uma máscara alpha",
+        "// por caractere (ordem de CARACTERES), largura de avanço própria.",
+    ]
+    for nome, caminho_fonte, tamanho in FONTES_GRAFICO:
+        escala = 2
+        fonte = ImageFont.truetype(caminho_fonte, tamanho * escala)
+        subida, descida = fonte.getmetrics()
+        altura = (subida + descida) // escala + 4
+        atlas = bytearray()
+        larguras = []
+        for caractere in CARACTERES_KERNEL:
+            avanco = max(1, round(fonte.getlength(caractere) / escala))
+            larguras.append(avanco)
+            mascara = Image.new("L", (avanco * escala, altura * escala), 0)
+            # anchor "la": esquerda + linha do topo das maiúsculas, para
+            # todos os glifos compartilharem a mesma linha de base.
+            ImageDraw.Draw(mascara).text(
+                (0, 2 * escala), caractere, font=fonte, fill=255, anchor="la"
+            )
+            mascara = mascara.resize((avanco, altura), Image.LANCZOS)
+            atlas += mascara.tobytes()
+        (saida / f"fonte-{nome}.alpha").write_bytes(bytes(atlas))
+        maiusculo = nome.upper()
+        linhas.append(f"pub const FONTE_{maiusculo}_ALTURA: u32 = {altura};")
+        lista = ", ".join(str(l) for l in larguras)
+        linhas.append(
+            f"pub const FONTE_{maiusculo}_LARGURAS: [u8; {len(larguras)}] = [{lista}];"
+        )
+        print(f"fonte-{nome}.alpha: {len(atlas)} bytes, altura {altura}")
+    (saida / "fontes.rs").write_text("\n".join(linhas) + "\n")
+
+
+def gerar_avatar(caminho: pathlib.Path) -> None:
+    """Avatar circular do login a partir da arte real da logo.
+
+    Mesmo recorte da logo da abertura (conteúdo inteiro, cauda sem
+    corte), 320x320 RGB cru; o kernel recorta o círculo com borda
+    suave na hora de desenhar.
+    """
+    imagem = Image.open(caminho).convert("RGB")
+    cinza = imagem.convert("L").point(lambda v: 255 if v > 12 else 0)
+    caixa = cinza.getbbox()
+    if caixa:
+        margem = 24
+        caixa = (
+            max(0, caixa[0] - margem), max(0, caixa[1] - margem),
+            min(imagem.width, caixa[2] + margem),
+            min(imagem.height, caixa[3] + margem),
+        )
+        imagem = imagem.crop(caixa)
+    lado = max(imagem.size)
+    # Respiro de 12%: a ponta da cauda orbital nunca encosta no recorte
+    # circular do login (regra das artes: cauda inteira, sem corte).
+    respiro = lado * 12 // 100
+    quadrado = Image.new("RGB", (lado + respiro * 2, lado + respiro * 2), (5, 2, 16))
+    quadrado.paste(
+        imagem,
+        (respiro + (lado - imagem.width) // 2, respiro + (lado - imagem.height) // 2),
+    )
+    quadrado = quadrado.resize((320, 320), Image.LANCZOS)
+    saida = RAIZ / "kernel" / "assets"
+    (saida / "avatar.rgb").write_bytes(quadrado.tobytes())
+    print(f"avatar.rgb: {320 * 320 * 3} bytes")
+
+
+def gerar_cursor() -> None:
+    """Cursor do mouse: seta clássica com contorno, máscaras alpha.
+
+    Duas máscaras 28x40 (preenchimento branco e contorno escuro),
+    desenhadas 4x maiores e reduzidas para a borda ficar suave.
+    """
+    escala = 4
+    largura, altura = 28, 40
+    # Polígono da seta (ponta no canto superior esquerdo).
+    pontos = [(2, 1), (2, 30), (10, 23), (15, 36), (20, 34), (15, 21), (25, 21)]
+    pontos = [(x * escala, y * escala) for x, y in pontos]
+    saida = RAIZ / "kernel" / "assets"
+    for nome, largura_linha in (("cursor-preenchimento", 0), ("cursor-contorno", 3)):
+        mascara = Image.new("L", (largura * escala, altura * escala), 0)
+        desenho = ImageDraw.Draw(mascara)
+        if largura_linha:
+            desenho.polygon(pontos, outline=255, width=largura_linha * escala)
+        else:
+            desenho.polygon(pontos, fill=255)
+        mascara = mascara.resize((largura, altura), Image.LANCZOS)
+        (saida / f"{nome}.alpha").write_bytes(mascara.tobytes())
+        print(f"{nome}.alpha: {largura * altura} bytes")
+
 
 
 def main() -> None:
@@ -352,6 +469,9 @@ def main() -> None:
     (SAIDA / "assets.rs").write_text("\n".join(linhas) + "\n")
 
     gerar_fonte_kernel()
+    gerar_fontes_grafico()
+    gerar_avatar(logo)
+    gerar_cursor()
 
     for arquivo in sorted(SAIDA.iterdir()):
         print(f"{arquivo.name}: {arquivo.stat().st_size} bytes")
