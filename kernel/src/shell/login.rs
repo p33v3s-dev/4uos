@@ -10,6 +10,14 @@
 //! Senha desta entrega: demonstração pública ("4uos", mostrada na
 //! tela). A validação de verdade, com hash, é a v0.5.0 (decisão D-02).
 
+//!
+//! Quem chama: o `main.rs` — digitar/apagar a cada tecla, conferir no
+//! Enter ou no clique da seta, e `desenhar` quando a cena está suja.
+//! Entrega: o estado do campo de senha e a cena completa do login
+//! sobre o fundo desfocado já guardado. NÃO faz ainda: não valida
+//! usuário de verdade nem guarda senha com hash (demonstração pública
+//! nesta entrega), e os links/ícones do canto são desenho do conceito,
+//! ainda sem ação ao clicar.
 use super::{
     icone_acessibilidade, icone_energia, icone_rede, Retangulo, NOME_USUARIO,
     SENHA_DEMONSTRACAO,
@@ -21,6 +29,13 @@ use crate::drivers::tela::{
 use core::fmt::Write as _;
 
 /// Estado da tela de login.
+/// Estado da tela de login.
+///
+/// A senha digitada mora num buffer fixo e NUNCA é desenhada: a tela
+/// mostra só bolinhas, uma por caractere. `erro_ate_ms` e
+/// `tremor_inicio_ms` são instantes no relógio de ritmo (`agora_ms`):
+/// guardar instantes, em vez de contadores, faz a animação durar o
+/// mesmo tempo real mesmo se o redesenho atrasar.
 pub struct Login {
     /// Senha digitada (só para conferir a demonstração; nunca exibida).
     senha: [u8; 32],
@@ -32,6 +47,7 @@ pub struct Login {
 }
 
 impl Login {
+    /// Login recém-criado: campo vazio, sem erro nem tremor.
     pub fn novo() -> Login {
         Login {
             senha: [0; 32],
@@ -40,16 +56,30 @@ impl Login {
             tremor_inicio_ms: 0,
         }
     }
+    /// Acrescenta um caractere à senha, se couber.
+    /// Só ASCII: a senha de demonstração é ASCII e o buffer é de
+    /// bytes; caractere acentuado é ignorado em vez de quebrar a
+    /// comparação depois. Campo cheio também ignora, sem pânico.
     pub fn digitar(&mut self, caractere: char) {
         if caractere.is_ascii() && self.tamanho < self.senha.len() {
             self.senha[self.tamanho] = caractere as u8;
             self.tamanho += 1;
         }
     }
+    /// Apaga o último caractere (Backspace). `saturating_sub` faz
+    /// apagar com campo vazio continuar em zero, sem virar número
+    /// gigante (subtração sem sinal abaixo de zero quebraria).
     pub fn apagar(&mut self) {
         self.tamanho = self.tamanho.saturating_sub(1);
     }
     /// Confere a senha de demonstração e limpa o campo.
+    /// Confere a senha de demonstração e limpa o campo.
+    ///
+    /// Limpar sempre — certa ou errada — é o comportamento esperado de
+    /// uma tela de login: ninguém quer a senha errada esperando para
+    /// ser corrigida caractere a caractere, nem a certa ficando no
+    /// buffer depois de entrar. Saída: `true` se pode entrar; quem
+    /// chama decide a transição (fade) ou o erro (treme + mensagem).
     pub fn tentar_entrar(&mut self) -> bool {
         let digitada = core::str::from_utf8(&self.senha[..self.tamanho]).unwrap_or("");
         let certa = digitada == SENHA_DEMONSTRACAO;
@@ -59,6 +89,10 @@ impl Login {
 }
 
 /// Geometria do campo de senha (para desenho e clique na seta).
+/// Geometria do campo de senha, calculada da tela atual.
+/// Uma função só para desenho e clique: a seta clicável deriva daqui,
+/// então o botão desenhado e a área clicável são o mesmo lugar por
+/// construção. A largura tem teto e respiro lateral para telas estreitas.
 pub fn campo_senha(tela: &Tela) -> Retangulo {
     let largura = 360.min(tela.canvas_largura as i32 - 80);
     Retangulo {
@@ -70,6 +104,7 @@ pub fn campo_senha(tela: &Tela) -> Retangulo {
 }
 
 /// Botão de seta dentro do campo, à direita.
+/// Botão de seta dentro do campo, à direita: área clicável do Enter.
 pub fn botao_entrar(tela: &Tela) -> Retangulo {
     let campo = campo_senha(tela);
     Retangulo {
@@ -82,6 +117,33 @@ pub fn botao_entrar(tela: &Tela) -> Retangulo {
 
 /// Desenha a tela de login sobre o fundo desfocado já guardado.
 /// `agora_ms` anima o cursor piscante e o tremor de senha errada.
+/// Desenha a cena completa do login no quadro reserva.
+///
+/// Entradas: tela, estado e o instante atual (anima cursor e tremor).
+/// Efeito: só o quadro reserva muda; apresentar e desenhar o cursor
+/// do mouse são do chamador, nessa ordem (cursor por cima de tudo).
+///
+/// Passo a passo da composição (a ordem é a profundidade):
+/// 1. Restaurar o fundo desfocado guardado: apaga a cena anterior
+///    inteira de uma vez, sem deixar restos do cursor ou do tremor.
+/// 2. Avatar circular com a arte real e nome do usuário, centrados
+///    por proporção da altura — o layout acompanha a resolução.
+/// 3. Campo de senha: sombra primeiro (atrás), borda de foco roxa,
+///    miolo branco por cima deixando 2 px de borda aparecer. Se a
+///    senha errou há menos de 360 ms, o campo inteiro é deslocado
+///    lateralmente por uma tabelinha de fases — o tremor de "não".
+///    Deslocar o retângulo antes de desenhar faz sombra, campo e
+///    bolinhas tremerem juntos, como um objeto só.
+/// 4. Conteúdo do campo: vazio mostra o rótulo "Senha"; com texto,
+///    uma bolinha por caractere, nunca os caracteres. O cursor de
+///    texto pisca a cada 530 ms (metade do tempo visível) na posição
+///    seguinte ao último caractere.
+/// 5. Seta de entrar desenhada com três linhas suaves, dentro da
+///    área clicável de `botao_entrar`.
+/// 6. Mensagem de erro (se dentro do prazo) empurra os links para
+///    baixo em vez de sobrepor: o layout se reorganiza, como numa
+///    interface de verdade.
+/// 7. Links, ícones do canto e o aviso honesto da demonstração.
 pub fn desenhar(tela: &Tela, login: &Login, agora_ms: u64) {
     tela.restaurar_fundo();
     let (l, a) = (tela.canvas_largura as i32, tela.canvas_altura as i32);

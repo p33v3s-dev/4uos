@@ -1,3 +1,23 @@
+// =====================================================================
+// ATENÇÃO — arquivo gerado: os VALORES abaixo são produzidos por
+// scripts/gerar-assets.py. Não edite os números à mão: a próxima
+// geração sobrescreve tudo, inclusive estes comentários. Para mudar
+// tamanhos ou pesos, mude o script e gere de novo.
+//
+// Como ler cada fonte (ex.: FONTE_NORMAL):
+// - *_ALTURA: altura da linha em pixels; toda máscara de glifo desta
+//   fonte tem exatamente essa altura.
+// - *_LARGURAS: largura de avanço de cada caractere, na ordem de
+//   CARACTERES (kernel/assets/fonte.rs) — quanto o cursor anda depois
+//   de desenhar aquele caractere. Fonte proporcional: "i" avança
+//   pouco, "m" avança muito, e é isso que dá o aspecto de texto real.
+// - As máscaras alpha em si moram nos arquivos fonte-*.alpha ao lado,
+//   concatenadas sem separadores: o glifo i começa na soma das áreas
+//   (largura × altura) dos glifos anteriores e cada byte é a tinta
+//   daquele pixel (0 = transparente, 255 = cor cheia), que é o
+//   anti-aliasing da letra.
+// Quem lê: drivers/tela.rs (struct Fonte), para medir e desenhar texto.
+// =====================================================================
 // Gerado por scripts/gerar-assets.py — não editar à mão.
 // Fontes proporcionais do ambiente gráfico: uma máscara alpha
 // por caractere (ordem de CARACTERES), largura de avanço própria.

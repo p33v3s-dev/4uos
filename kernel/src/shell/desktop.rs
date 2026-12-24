@@ -11,6 +11,14 @@
 //! processo separado via chamadas de sistema é a v0.7.0); a janela, a
 //! barra e a interação já são as de verdade.
 
+//!
+//! Quem chama: o `main.rs` — `desenhar` quando a cena está suja ou o
+//! segundo vira, e as funções de geometria para decidir cliques.
+//! Entrega: estado da área de trabalho (janela do relógio, menu,
+//! arrasto) e a cena completa sobre o papel de parede guardado.
+//! NÃO faz ainda: não há outros programas, nem janelas de aplicativos
+//! separados — o relógio roda dentro do kernel nesta entrega; a
+//! barra, o lançador e a interação já são os de verdade.
 use super::{icone_grade, icone_relogio, Linha, Retangulo};
 use crate::drivers::relogio::{nome_dia_semana, nome_mes, DataHora};
 use crate::drivers::tela::{
@@ -21,9 +29,20 @@ use crate::drivers::tela::{
 use core::fmt::Write as _;
 
 /// Altura da barra de tarefas.
+/// Altura da barra de tarefas: uma constante só, usada no desenho,
+/// na geometria dos botões e no limite do arrasto da janela — mudar
+/// aqui muda tudo junto, sem desencontro.
 pub const BARRA_ALTURA: i32 = 58;
 
 /// Estado da janela do relógio.
+/// Estado da janela do relógio.
+///
+/// Os três booleanos são independentes de propósito: aberta/fechada,
+/// minimizada (existe, mas escondida; o botão na barra continua) e
+/// maximizada (ocupa a área útil) combinam sem estados impossíveis.
+/// `guardada` lembra posição/tamanho de antes de maximizar, para
+/// restaurar exatamente onde estava — sem isso, desmaximizar jogaria
+/// a janela num lugar qualquer.
 pub struct JanelaRelogio {
     pub aberta: bool,
     pub minimizada: bool,
@@ -37,6 +56,8 @@ pub struct JanelaRelogio {
 }
 
 impl JanelaRelogio {
+    /// Janela nova, fechada, centrada um pouco à direita (para não
+    /// cobrir o ícone da área de trabalho) e limitada ao tamanho útil.
     fn nova(tela: &Tela) -> JanelaRelogio {
         let largura = 540.min(tela.canvas_largura as i32 - 60);
         let altura = 460.min(tela.canvas_altura as i32 - BARRA_ALTURA - 60);
@@ -51,10 +72,18 @@ impl JanelaRelogio {
             guardada: (0, 0, 0, 0),
         }
     }
+    /// Abre (ou traz de volta do minimizado): abrir sempre mostra.
     pub fn abrir(&mut self) {
         self.aberta = true;
         self.minimizada = false;
     }
+    /// Alterna entre maximizada e o tamanho/posição guardados.
+    ///
+    /// Passo a passo: maximizando, primeiro GUARDAR a geometria atual
+    /// e só depois ocupar a área útil (margem de 14 px, sem cobrir a
+    /// barra de tarefas); restaurando, devolver a geometria guardada.
+    /// Guardar depois de maximizar salvaria o tamanho grande e
+    /// "restaurar" não restauraria nada.
     pub fn alternar_maximizar(&mut self, tela: &Tela) {
         if self.maximizada {
             let (x, y, l, a) = self.guardada;
@@ -72,6 +101,7 @@ impl JanelaRelogio {
             self.maximizada = true;
         }
     }
+    /// Área da barra de título: é onde o arrasto pega a janela.
     pub fn barra_titulo(&self) -> Retangulo {
         Retangulo {
             x: self.x,
@@ -81,6 +111,10 @@ impl JanelaRelogio {
         }
     }
     /// Botões da barra de título: (minimizar, maximizar, fechar).
+    /// Botões da barra de título: (minimizar, maximizar, fechar).
+    /// Calculados da direita para a esquerda a partir do fechar, que
+    /// é o canto fixo — assim os três acompanham a janela ao arrastar
+    /// e ao maximizar, e desenho e clique usam as mesmas áreas.
     pub fn botoes(&self) -> (Retangulo, Retangulo, Retangulo) {
         let y = self.y + 8;
         let fechar = Retangulo {
@@ -106,6 +140,9 @@ impl JanelaRelogio {
 }
 
 /// Estado da área de trabalho.
+/// Estado da área de trabalho: janela, menu e arrasto em andamento.
+/// `arrasto` guarda a distância do cursor ao canto da janela (ver o
+/// laço principal): `None` = ninguém está arrastando agora.
 pub struct Desktop {
     pub relogio: JanelaRelogio,
     pub menu_aberto: bool,
@@ -114,6 +151,8 @@ pub struct Desktop {
 }
 
 impl Desktop {
+    /// Desktop recém-criado: janela fechada, menu fechado, sem arrasto.
+    /// Quem abre a janela na chegada é o login bem-sucedido, como no conceito.
     pub fn novo(tela: &Tela) -> Desktop {
         Desktop {
             relogio: JanelaRelogio::nova(tela),
@@ -125,6 +164,9 @@ impl Desktop {
 
 // -- Geometria da barra de tarefas ------------------------------------------
 
+// Geometria da barra e do menu: funções puras da tela, compartilhadas
+// entre desenho (neste arquivo) e clique (no main.rs). É o que garante
+// que o botão que você vê é exatamente a área que responde ao clique.
 pub fn botao_lancador(tela: &Tela) -> Retangulo {
     Retangulo {
         x: 10,
@@ -178,6 +220,27 @@ pub fn item_menu_relogio(tela: &Tela) -> Retangulo {
 }
 
 /// Desenha a área de trabalho completa sobre o papel de parede guardado.
+/// Desenha a área de trabalho completa no quadro reserva.
+///
+/// Entradas: tela, estado, data/hora do RTC e a fração do segundo
+/// (para o ponteiro de segundos andar suave, não aos pulos).
+/// Efeito: só o quadro reserva; apresentar e cursor são do chamador.
+///
+/// Passo a passo das camadas (de trás para frente):
+/// 1. Restaurar o papel de parede guardado (apaga a cena anterior).
+/// 2. Ícone do programa na área de trabalho.
+/// 3. Janela do relógio, se aberta e não minimizada — por cima do
+///    ícone, como uma janela de verdade cobriria.
+/// 4. Menu do lançador, se aberto — por cima da janela, porque foi a
+///    última coisa que o usuário chamou.
+/// 5. Barra de tarefas por último (vidro escuro translúcido com fio
+///    de luz no topo): ela nunca é coberta, nem pela janela
+///    maximizada, que já nasce respeitando a altura dela.
+/// 6. Dentro da barra: lançador com a logo, ícone do programa, grade,
+///    botão da janela aberta (destaque maior quando visível, menor
+///    quando minimizada, com indicador embaixo) e, à direita, hora e
+///    data alinhadas pela borda — o texto cresce para a esquerda e
+///    nunca sai da tela.
 pub fn desenhar(tela: &Tela, desktop: &Desktop, agora: DataHora, fracao_ms: u32) {
     tela.restaurar_fundo();
     let (l, a) = (tela.canvas_largura as i32, tela.canvas_altura as i32);
@@ -257,6 +320,10 @@ pub fn desenhar(tela: &Tela, desktop: &Desktop, agora: DataHora, fracao_ms: u32)
 }
 
 /// Menu do lançador: cartão escuro translúcido com o programa relógio.
+/// Menu do lançador: cartão escuro translúcido sobre a barra.
+/// Sombra primeiro, cartão depois, conteúdo por cima: avatar e nome,
+/// o item do programa relógio (área clicável de `item_menu_relogio`)
+/// e a dica do atalho do Shell de texto.
 fn desenhar_menu(tela: &Tela) {
     let menu = menu_lancador(tela);
     tela.sombra(menu.x, menu.y, menu.largura, menu.altura, 18);
@@ -280,6 +347,29 @@ fn desenhar_menu(tela: &Tela) {
 }
 
 /// A janela do programa relógio: analógico + digital + data por extenso.
+/// A janela do programa relógio: analógico + digital + data.
+///
+/// Passo a passo:
+/// 1. Sombra, corpo arredondado claro e barra de título destacada
+///    (o retângulo reto por baixo acerta os cantos inferiores da
+///    faixa, que não devem ser arredondados no meio da janela).
+/// 2. Botões minimizar/maximizar discretos e fechar vermelho, com os
+///    símbolos desenhados por linhas/formas — nas mesmas áreas que
+///    `botoes()` entrega para o clique.
+/// 3. Mostrador analógico: sombra, círculo branco, anel e as 12
+///    marcas das horas (maiores a cada 3). Cada marca é posicionada
+///    por seno/cosseno do ângulo: na tela, x usa seno e y usa menos
+///    cosseno porque o zero do relógio é no topo e o y cresce para
+///    baixo — trocar isso giraria o relógio de lado.
+/// 4. Ponteiros com frações contínuas: segundos incluem a fração do
+///    segundo, minutos incluem os segundos, horas incluem os
+///    minutos. É isso que faz o ponteiro de horas andar devagarinho
+///    entre dois números, como num relógio de verdade, em vez de
+///    pular de hora em hora. Comprimentos e espessuras diferentes
+///    distinguem horas (curto/grosso), minutos e segundos (roxo).
+/// 5. Hora digital grande, data por extenso em português (dia da
+///    semana calculado da data, nome do mês) e os segundos ao lado,
+///    posicionados medindo a largura da hora para não sobrepor.
 fn desenhar_janela_relogio(tela: &Tela, janela: &JanelaRelogio, agora: DataHora, fracao_ms: u32) {
     let (x, y, l, a) = (janela.x, janela.y, janela.largura, janela.altura);
     tela.sombra(x, y, l, a, 16);

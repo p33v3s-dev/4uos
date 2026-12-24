@@ -5,12 +5,21 @@
 //! como estava (sessão e janelas preservadas). Comandos são entregas
 //! futuras; aqui provamos a alternância e o login em texto.
 
+//!
+//! Quem chama: o `main.rs`, enquanto o modo é Console (Ctrl+Alt+F2).
+//! Entrega: o estado do login em texto e seu desenho em tela cheia.
+//! NÃO faz ainda: nenhum comando — decisão do criador de começar o
+//! Shell só com login (RF-11); comandos são entrega futura. Voltar
+//! com Ctrl+Alt+F1 preserva a sessão gráfica exatamente como estava,
+//! porque este estado e o gráfico vivem separados no laço principal.
 use super::{Linha, SENHA_DEMONSTRACAO};
 use crate::drivers::tela::{Cor, Tela, BRANCO, FONTE_NORMAL, LILAS, PRETO, ROXO_CLARO, VERDE_OK};
 use core::fmt::Write as _;
 
 /// Etapa do login no console.
 #[derive(Clone, Copy, PartialEq)]
+/// Etapa do login no console: pedindo usuário, pedindo senha, logado.
+/// A etapa decide para qual buffer a digitação vai e o que é desenhado.
 pub enum Etapa {
     Usuario,
     Senha,
@@ -18,6 +27,9 @@ pub enum Etapa {
 }
 
 /// Estado do console de texto.
+/// Estado do console: etapa, usuário e senha digitados, erro.
+/// Buffers fixos de 32 bytes, como no login gráfico: sem alocador,
+/// tamanho conhecido em tempo de compilação, excesso ignorado.
 pub struct Console {
     pub etapa: Etapa,
     usuario: [u8; 32],
@@ -28,6 +40,7 @@ pub struct Console {
 }
 
 impl Console {
+    /// Console recém-criado, pedindo o usuário.
     pub fn novo() -> Console {
         Console {
             etapa: Etapa::Usuario,
@@ -38,6 +51,9 @@ impl Console {
             mensagem_erro: false,
         }
     }
+    /// Acrescenta o caractere ao campo da etapa atual.
+    /// Depois de logado, digitar não faz nada (ainda não há comandos
+    /// para receber texto) — ignorar é melhor que guardar lixo.
     pub fn digitar(&mut self, caractere: char) {
         if !caractere.is_ascii() {
             return;
@@ -54,6 +70,8 @@ impl Console {
             _ => {}
         }
     }
+    /// Apaga o último caractere do campo atual (Backspace),
+    /// sem passar de zero. Logado: nada a apagar.
     pub fn apagar(&mut self) {
         match self.etapa {
             Etapa::Usuario => self.usuario_tamanho = self.usuario_tamanho.saturating_sub(1),
@@ -62,6 +80,15 @@ impl Console {
         }
     }
     /// Enter: avança usuário → senha → confere o login de demonstração.
+    /// Enter: avança a etapa do login.
+    ///
+    /// Passo a passo: na etapa do usuário, Enter só avança para a
+    /// senha (qualquer nome serve na demonstração) e limpa o erro
+    /// anterior; na etapa da senha, confere a senha de demonstração
+    /// exigindo usuário não vazio — certa entra, errada volta para a
+    /// etapa do usuário com mensagem de erro e campos limpos, como
+    /// um login de verdade que não diz qual dos dois estava errado.
+    /// A senha digitada é limpa nos dois casos, nunca fica guardada.
     pub fn confirmar(&mut self) {
         match self.etapa {
             Etapa::Usuario => {
@@ -83,12 +110,23 @@ impl Console {
             Etapa::Logado => {}
         }
     }
+    /// O nome digitado, como texto, para desenhar prompt e boas-vindas.
     fn usuario_texto(&self) -> &str {
         core::str::from_utf8(&self.usuario[..self.usuario_tamanho]).unwrap_or("")
     }
 }
 
 /// Desenha o console: fundo preto, texto verde/lilás, cursor piscante.
+/// Desenha o console em tela cheia no quadro reserva.
+///
+/// Passo a passo: fundo preto preenchido (sem papel de parede: é a
+/// cara de terminal), título e dicas honestas da demonstração, prompt
+/// do usuário com o que já foi digitado e cursor em bloco piscando
+/// só na etapa ativa, prompt da senha com um asterisco por caractere
+/// (nunca a senha), mensagem de erro ou boas-vindas conforme o
+/// estado, e no rodapé o atalho para voltar à tela gráfica. O cursor
+/// pisca pelo mesmo relógio de ritmo do login (530 ms), então os dois
+/// piscam no mesmo compasso do sistema.
 pub fn desenhar(tela: &Tela, console: &Console, agora_ms: u64) {
     tela.preencher(PRETO);
     let margem = 64;

@@ -6,6 +6,20 @@ segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Documentação completa**: manual em `docs/manual/` (visão geral,
+  como usar, como compilar do zero, como criar a ISO e testar,
+  arquitetura a fundo, guia do código-fonte, glossário e problemas
+  comuns e limitações/escopo/requisitos), galeria de telas reais em
+  `docs/telas/` com legendas e README com todas as telas do
+  sistema, login/senha de demonstração, limitações, o que ele faz
+  e não faz e os requisitos RF/RNF/inversos. Código-fonte e scripts com
+  comentários didáticos reforçados passo a passo — o que cada
+  comando faz, para que serve cada conjunto de comandos e por que
+  nesta ordem — para qualquer pessoa leiga compreender como o
+  sistema funciona a fundo. Sem mudança de comportamento.
+
 ## [0.3.0] - 2026-12-24
 
 ### Adicionado

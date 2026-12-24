@@ -6,7 +6,113 @@ Um sistema operacional construído do zero, peça por peça, documentado de form
 
 > Projeto de aprendizagem do [P33V3S](https://github.com/p33v3s-dev/p33v3s). Não é um produto para vender.
 
-## Experiência final desejada
+![Área de trabalho do 4UOS no QEMU](docs/telas/05-area-de-trabalho.png)
+
+## Como é o sistema
+
+Capturas reais do 4UOS rodando no QEMU+OVMF, na ordem em que
+aparecem ao ligar. Galeria completa com legendas em
+[docs/telas/](docs/telas/README.md).
+
+### Abertura animada
+
+A logo animada roda desde o bootloader e o kernel continua a
+animação sem a tela piscar, igual ao Windows. Sem círculo de
+carregamento. **Esc** mostra o modo detalhado com as mensagens do
+boot (Ctrl+Alt+Del não serve: reinicia a máquina ou entra na BIOS).
+
+![Abertura animada](docs/telas/01-abertura-animada.png)
+
+![Modo detalhado com Esc](docs/telas/02-modo-detalhado-esc.png)
+
+### Login
+
+Idêntico ao Windows no layout, com arte e cores próprias.
+
+> **Para testar:** na tela de login o usuário já vem preenchido
+> (**Usuário**) e a senha de demonstração pública é **`4uos`** —
+> digite e aperte Enter ou clique na seta. No Shell de texto
+> (Ctrl+Alt+F2), qualquer nome de usuário com a senha **`4uos`**.
+> É senha de demonstração, mostrada na própria tela de propósito:
+> não protege nada; senha de verdade, guardada como hash, é
+> entrega futura.
+
+![Tela de login](docs/telas/03-login.png)
+
+![Digitando a senha](docs/telas/04-login-senha.png)
+
+### Área de trabalho e programa relógio
+
+Ambiente gráfico estilo KDE: barra de tarefas com lançador, botões
+das janelas abertas e relógio/data. A janela do relógio é
+arrastável, minimiza, maximiza, fecha e reabre pelo ícone, pela
+barra ou pelo menu.
+
+![Área de trabalho](docs/telas/05-area-de-trabalho.png)
+
+![Janela do relógio](docs/telas/06-janela-do-relogio.png)
+
+![Menu do lançador](docs/telas/07-menu-lancador.png)
+
+### Shell de texto
+
+**Ctrl+Alt+F2** abre o console de texto (nesta fase, só com login) a
+partir do login ou da área de trabalho; **Ctrl+Alt+F1** volta à tela
+gráfica exatamente como estava.
+
+![Shell de texto](docs/telas/08-shell-texto.png)
+
+![Shell após o login](docs/telas/09-shell-logado.png)
+
+## O que ele faz, o que não faz e as limitações
+
+**Faz hoje (v0.3.0):** liga por UEFI com bootloader próprio;
+abertura animada que o kernel continua sem piscar; modo detalhado
+com Esc; login com senha de demonstração; área de trabalho estilo
+KDE com barra de tarefas e menu; programa relógio em janela
+arrastável; mouse e teclado PS/2; relógio de hardware (RTC);
+Shell de texto alternável; ISO testável em máquina virtual em toda
+release.
+
+**Não foi projetado para fazer** (requisitos inversos, de
+propósito): não é produto para vender, é aprendizagem; não é o
+futuro sistema baseado em FreeBSD; não busca compatibilidade com
+Windows/Linux/FreeBSD nem roda programas deles; não é para uso
+diário nem guardar arquivos; não suporta hardware variado (sem
+rede, Wi-Fi, USB, GPU ou som); não usa Ctrl+Alt+Del; nunca guarda
+senha em texto puro.
+
+**Limitações atuais:** senha de demonstração pública sem proteção
+real; links/ícones do login apenas visuais; relógio ainda dentro
+do kernel (processo separado é futuro); Shell só com login, sem
+comandos; entrada por sondagem, sem interrupções; kernel ainda não
+gerencia memória; sem rede/USB/disco; resolução até 1920×1080; só
+UEFI x86-64 com Secure Boot desligado; alvo é máquina virtual,
+hardware real não testado; emulação sem KVM é mais lenta.
+
+Detalhe completo, com o porquê e o futuro de cada item, no
+[capítulo 08 do manual](docs/manual/08-limitacoes-escopo-e-requisitos.md).
+
+## Requisitos
+
+- **Funcionais (RF-01 a RF-11):** boot UEFI, abertura animada, Esc
+  detalhado, login, validação de senha, janelas, barra de tarefas,
+  relógio, PS/2, kernel com memória/interrupções/processos e Shell
+  alternável — com o estado de cada um na v0.3.0 no
+  [capítulo 08 do manual](docs/manual/08-limitacoes-escopo-e-requisitos.md#requisitos-funcionais-rf--estado-na-v030)
+  e a fonte aprovada na
+  [etapa 3 — Requisitos](docs/etapas/etapa-03-requisitos.md).
+- **Não funcionais (RNF-01 a RNF-06):** tudo em Rust `no_std`,
+  `unsafe` mínimo justificado, segurança sem senha em texto puro e
+  sem material de terceiros, didático em português, entregas
+  pequenas verificáveis com rollback, visual familiar com
+  identidade própria — ver
+  [capítulo 08](docs/manual/08-limitacoes-escopo-e-requisitos.md#requisitos-não-funcionais-rnf).
+- **Inversos (não-objetivos/fora de escopo):** a lista do que o
+  4UOS deliberadamente não é e não faz, acima e no
+  [capítulo 08](docs/manual/08-limitacoes-escopo-e-requisitos.md#o-que-o-4uos-não-foi-projetado-para-fazer).
+
+## Experiência definida
 
 1. Tela de abertura com a logo animada do P33V3S, sem círculo de carregamento.
 2. **Esc** durante a abertura alterna o modo detalhado, com mensagens do que está acontecendo (Esc foi escolhido pelo criador porque Ctrl+Alt+Del reinicia a máquina ou entra na BIOS).
@@ -21,7 +127,35 @@ Um sistema operacional construído do zero, peça por peça, documentado de form
 - QEMU + OVMF como bancada de testes; PS/2 e RTC para entrada e relógio.
 - Licença BSD 2-Clause.
 
-## Documentação
+## Manual completo
+
+Documentação completa em português, para qualquer pessoa — mesmo
+leiga — compreender como o sistema funciona a fundo, e o
+código-fonte comentado passo a passo no mesmo espírito:
+
+- [Manual do 4UOS — índice](docs/manual/README.md)
+- [00 — Visão geral: o que é cada peça](docs/manual/00-visao-geral.md)
+- [01 — Como usar](docs/manual/01-como-usar.md)
+- [02 — Como compilar do zero](docs/manual/02-como-compilar.md)
+- [03 — Como criar a ISO e testar](docs/manual/03-como-criar-a-iso-e-testar.md)
+- [04 — Arquitetura a fundo](docs/manual/04-arquitetura-a-fundo.md)
+- [05 — Guia do código-fonte](docs/manual/05-guia-do-codigo-fonte.md)
+- [06 — Glossário](docs/manual/06-glossario.md)
+- [07 — Problemas comuns](docs/manual/07-problemas-comuns.md)
+- [08 — Limitações, escopo e requisitos](docs/manual/08-limitacoes-escopo-e-requisitos.md)
+- [Galeria de telas](docs/telas/README.md)
+
+E a **documentação do código-fonte** mora no próprio código: cada
+arquivo Rust e cada script é comentado passo a passo em português —
+o que cada comando faz, para que serve cada conjunto de comandos e
+por que nesta ordem. Comece por
+[`bootloader/src/main.rs`](bootloader/src/main.rs) (a abertura e a
+entrega ao kernel), [`comum/src/lib.rs`](comum/src/lib.rs) (o
+contrato BootInfo) e [`kernel/src/main.rs`](kernel/src/main.rs) (o
+kernel assumindo), com o mapa completo no
+[capítulo 05 do manual](docs/manual/05-guia-do-codigo-fonte.md).
+
+## Documentação do projeto
 
 Seguimos a metodologia de 12 etapas do P33V3S:
 
@@ -35,13 +169,11 @@ Seguimos a metodologia de 12 etapas do P33V3S:
 
 ## Como testar
 
-Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquina virtual (VirtualBox, VMware ou QEMU). Passo a passo em [docs/como-testar.md](docs/como-testar.md).
+Toda release tem uma ISO bootável UEFI anexada para testar em casa numa máquina virtual (VirtualBox, VMware ou QEMU). Passo a passo em [docs/como-testar.md](docs/como-testar.md) e, com ainda mais detalhe, no [capítulo 03 do manual](docs/manual/03-como-criar-a-iso-e-testar.md).
 
 ## Estado
 
 Etapas 1–7 aprovadas. Entrega atual: **v0.3.0 — Ambiente gráfico** — abertura animada sem piscar, fade para o login idêntico ao Windows no layout (senha de demonstração `4uos`), área de trabalho estilo KDE com barra de tarefas, janela do programa relógio arrastável, mouse PS/2, RTC e Shell de texto com Ctrl+Alt+F2/F1, testado no QEMU+OVMF. Detalhes em [docs/entregas/v0.3.0/ambiente-grafico.md](docs/entregas/v0.3.0/ambiente-grafico.md) e nas entregas anteriores em `docs/entregas/`.
-
-![Área de trabalho do 4UOS no QEMU](docs/entregas/v0.3.0/area-de-trabalho.png)
 
 ![Boot animado do 4UOS no QEMU](docs/entregas/v0.1.0/boot-animado.gif)
 
