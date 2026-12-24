@@ -26,6 +26,37 @@ Saídas em bootloader/assets/:
 
 Uso: scripts/gerar-assets.py [caminho-da-logo.png] [caminho-da-animacao.gif]
 Requer: Python 3 + Pillow.
+
+Quem chama: quem desenvolve, quando a arte ou um texto muda. Não faz
+parte da compilação normal: os assets gerados ficam versionados no
+repositório, e o build só os embute. O que entrega, além das saídas
+do bootloader acima, são os assets do KERNEL em kernel/assets/:
+  - fonte.alpha / fonte.rs      atlas de glifos de célula fixa (modo
+                                detalhado do kernel, com números reais)
+  - fonte-<nome>.alpha / fontes.rs  fontes proporcionais do ambiente
+                                gráfico, em vários tamanhos e pesos
+  - avatar.rgb                  arte da logo para o círculo do login
+  - cursor-*.alpha              seta do mouse (preenchimento/contorno)
+
+A ideia central, que se repete em todas as funções: aqui, com Python e
+Pillow, fazemos o trabalho pesado e delicado (abrir PNG/GIF, renderizar
+fonte com suavização, quantizar cor, comprimir); lá, no bootloader e no
+kernel em Rust no_std, sobra só o trabalho simples e seguro (copiar
+pixel, misturar alpha, aplicar delta). Cada formato de saída foi
+escolhido para o decodificador do outro lado ser pequeno e óbvio:
+  - .alpha  1 byte por pixel = "quanta tinta" (0..255); a cor é
+            escolhida na hora de desenhar.
+  - .rgb    3 bytes por pixel (R, G, B), sem cabeçalho: as dimensões
+            são combinadas à parte (assets.rs / constantes do kernel).
+  - .bin    animação: paleta de 256 cores + delta XOR com RLE simples.
+  - .rs     as dimensões/durações, geradas junto para nunca
+            dessincronizarem dos arquivos de pixels.
+
+Regra das artes que este script precisa respeitar: a cauda orbital da
+logo nunca pode ser cortada, e a animação é a REAL do raio, com a luz
+passando contínua por todo o rabo. Por isso os recortes abaixo sempre
+partem da caixa de conteúdo com margem e enquadram num quadrado, em
+vez de cortar num tamanho fixo que poderia comer a ponta da cauda.
 """
 import pathlib
 import re
@@ -34,6 +65,13 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+# Caminhos combinados do conjunto: RAIZ é a pasta do projeto (a pasta
+# pai da pasta deste script, resolvida sem depender de onde chamaram),
+# SAIDA é onde os assets do bootloader nascem, e os padrões apontam
+# para a arte oficial e para as fontes Noto Sans do sistema. Os
+# argumentos de linha de comando podem trocar logo e animação, mas as
+# fontes são as do sistema de propósito: é a mesma família da arte e
+# do conceito aprovado, e trocar a fonte mudaria todas as medidas.
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "bootloader" / "assets"
 LOGO_PADRAO = (
@@ -61,7 +99,33 @@ ANIMACAO_TAMANHO = 480
 
 
 def gerar_logo(caminho: pathlib.Path) -> tuple[int, int]:
-    """Recorta a logo no conteúdo, redimensiona com Lanczos e salva RGB cru."""
+    """Recorta a logo no conteúdo, redimensiona com Lanczos e salva RGB cru.
+
+    Intuito: transformar a arte oficial (PNG grande, com sobra de preto
+    ao redor) na logo quadrada que o bootloader embute.
+    Entrada: caminho do PNG. Saída: (largura, altura) geradas, para o
+    assets.rs. Efeito: escreve bootloader/assets/logo.rgb.
+    Passo a passo:
+    1. Abrir e converter para RGB (descarta transparência, se houver:
+       o conceito é arte sobre fundo preto, e o formato .rgb não tem
+       canal de transparência).
+    2. Achar a caixa do conteúdo: converter para cinza e limiarizar
+       (point: acima de 12 vira branco, o resto preto) separa "arte" de
+       "fundo quase preto"; getbbox devolve o retângulo que abraça o
+       que não é fundo. O limiar 12 ignora ruído de compressão no preto
+       sem comer o brilho fraco da ponta da cauda.
+    3. Recortar com margem de 24 px ao redor da caixa, sem passar das
+       bordas da imagem (os max/min): a margem é o respiro que garante
+       a cauda inteira, sem encostar no corte.
+    4. Enquadrar num quadrado preto, colando a arte centralizada: se o
+       recorte não for quadrado, o quadrado evita deformar a logo ao
+       redimensionar (esticar só um eixo achataria a esfera).
+    5. Redimensionar para 640x640 com Lanczos, o filtro de redução de
+       maior qualidade do Pillow: é o que mantém a borda da esfera e o
+       brilho do rabo suaves, sem serrilhado. Filtro barato aqui viraria
+       defeito visível na tela de abertura.
+    6. Gravar os bytes crus (tobytes): R,G,B,R,G,B... sem cabeçalho.
+    """
     imagem = Image.open(caminho).convert("RGB")
     # Recorta o preto vazio das bordas: acha a caixa do que não é preto.
     cinza = imagem.convert("L").point(lambda v: 255 if v > 12 else 0)
@@ -89,6 +153,34 @@ def gerar_texto(nome: str, texto: str, fonte: str, tamanho: int) -> tuple[int, i
 
     A cor é escolhida no bootloader; aqui guardamos "quanto de tinta" cada
     pixel tem (0 = transparente, 255 = cheio), o que dá bordas suaves.
+
+    Intuito: transformar uma frase ("4UOS", "Iniciando o sistema"...)
+    numa máscara que o bootloader carimba na cor que quiser.
+    Entradas: nome do arquivo de saída, o texto, o arquivo da fonte e o
+    tamanho em pixels. Saída: (largura, altura) da máscara, para o
+    assets.rs. Efeito: escreve bootloader/assets/<nome>.alpha.
+    Por que só a máscara, e não o texto já colorido? Porque a mesma
+    máscara serve para qualquer cor (branco, lilás...) e ocupa 1 byte
+    por pixel em vez de 3. E por que pré-renderizar, em vez de o
+    bootloader desenhar a letra? Porque renderizar fonte de verdade
+    (curvas, suavização, espaçamento) é um programa inteiro; aqui o
+    Pillow faz isso uma vez, e lá sobra só misturar pixel.
+    Passo a passo:
+    1. Supersampling 2x: desenhar o texto no dobro do tamanho e depois
+       reduzir com Lanczos. As bordas das letras ganham degraus de
+       cinza mais finos do que desenhando direto no tamanho final —
+       é a diferença entre fonte suave e fonte serrilhada.
+    2. Medir o texto com textbbox numa imagem descartável de 1x1: a
+       caixa diz onde a tinta realmente fica, incluindo os deslocamentos
+       que a fonte aplica (letras como "g" descem abaixo da linha).
+       Sem medir, o texto sairia cortado ou torto na máscara.
+    3. Criar a máscara preta (modo "L", 1 byte por pixel) com uma
+       folga de 8 px ao redor, e desenhar o texto em branco (255)
+       compensando o deslocamento da caixa: o (4*escala - caixa[0])
+       recentra a tinta dentro da folga.
+    4. Reduzir para o tamanho final e gravar os bytes crus. O tamanho
+       devolvido é o da máscara FINAL, que é o que o bootloader usa
+       para saber onde cada linha de pixels termina.
     """
     fonte_ttf = ImageFont.truetype(fonte, tamanho)
     # Supersampling 2x: desenha grande e reduz, para borda ainda mais suave.
@@ -118,7 +210,34 @@ def _codificar_delta(delta: bytes) -> bytes:
       - byte N de 1..255: seguem N bytes literais de delta.
     Só vale virar "zero run" a partir de 4 zeros; zeros isolados vão
     dentro do literal, porque o token de zero custa 3 bytes.
-    """
+
+    Intuito: encolher o delta de um frame. Entrada: os bytes do delta
+    (XOR contra o frame anterior). Saída: os bytes comprimidos, no
+    formato que o decodificador do bootloader lê. Sem efeito colateral.
+    Por que este RLE tão simples, e não um ZIP de verdade? Porque quem
+    descomprime é o bootloader, sem biblioteca: um formato que se
+    decodifica em ~30 linhas vale mais que alguns KB a menos. E o delta
+    ajuda muito: onde nada mudou o byte é zero, e numa animação de luz
+    andando no rabo, a maior parte do quadro não muda entre frames.
+    Como a expressão regular separa os trechos (a parte não óbvia):
+      \x00{4,}                         uma sequência de 4+ zeros: vira
+                                        token de zeros (custa 3 bytes
+                                        para representar muitos pixels);
+      (?:[^\x00]|\x00{1,3}(?=[^\x00]))+  todo o resto: bytes não-zero e
+                                        sequências curtas de 1 a 3 zeros
+                                        seguidas de byte não-zero. O
+                                        (?=...) é uma "espiada": exige
+                                        um byte não-zero depois dos
+                                        zeros sem consumi-lo. Sem isso,
+                                        zeros curtos no meio dos
+                                        literais virariam token próprio
+                                        e gastariam mais do que economizam.
+    Os limites 65535 e 255 são os tetos de cada token: a contagem de
+    zeros cabe num u16 (2 bytes) e a de literais num u8 (1 byte).
+    Trecho maior que o teto é fatiado em vários tokens seguidos — o
+    decodificador nem percebe, porque só segue lendo tokens em ordem.
+    struct.pack("<H", n) grava o número em 2 bytes little-endian, a
+    ordem que o x86 e o decodificador Rust esperam.    """
     saida = bytearray()
     padrao = re.compile(rb"\x00{4,}|(?:[^\x00]|\x00{1,3}(?=[^\x00]))+")
     for trecho in padrao.finditer(delta):
@@ -137,7 +256,16 @@ def _codificar_delta(delta: bytes) -> bytes:
 
 
 def _decodificar_delta(dados: bytes, tamanho: int) -> bytes:
-    """Espelho do decodificador Rust, só para conferir a ida e volta."""
+    """Espelho do decodificador Rust, só para conferir a ida e volta.
+
+    Intuito: desfazer _codificar_delta aqui mesmo, para provar que o
+    formato está certo antes de gravar o arquivo. Entradas: bytes
+    comprimidos e o tamanho esperado. Saída: o delta reconstruído.
+    O assert final confere o tamanho: se a ida e volta não fechar, o
+    script para com erro em vez de gerar um animacao.bin que só
+    quebraria na tela de abertura, longe daqui. Conferir na geração é
+    barato; depurar no boot, nem um pouco.
+    """
     saida = bytearray()
     i = 0
     while i < len(dados):
@@ -174,7 +302,43 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
     Layout de animacao.bin:
       paleta: 256 cores x 3 bytes (R, G, B)
       por frame: tamanho u32 little-endian + delta comprimido
-    """
+
+    Intuito: converter o GIF oficial no animacao.bin embutível.
+    Entrada: caminho do GIF. Saída: (total de frames, durações em ms),
+    para o assets.rs. Efeito: escreve bootloader/assets/animacao.bin.
+    Os passos que merecem explicação além do resumo acima:
+    - gif.seek(i) anda frame a frame; convert("RGB").copy() congela cada
+      frame numa imagem própria (sem o copy, todos apontariam para o
+      frame atual do GIF e sairiam iguais). A duração vem dos metadados
+      do GIF, com 80 ms de reserva se algum frame não declarar a sua:
+      é o ritmo original da arte, preservado frame a frame.
+    - A caixa de conteúdo é a UNIÃO de todos os frames, recortada uma
+      vez só. Recortar cada frame pela sua própria caixa faria a logo
+      "pular" de posição conforme a luz anda; com a caixa única, todos
+      os frames compartilham o mesmo enquadramento e a cauda inteira
+      cabe em todos eles.
+    - A paleta compartilhada nasce de uma montagem 4x4 com frames
+      espalhados pelo ciclo (de 4 em 4): assim as 256 cores enxergam
+      todas as fases da luz no rabo. Paleta tirada de um frame só
+      deixaria outros frames sem as cores de que precisam. O método
+      MEDIANCUT reparte o espaço de cores onde há mais pixels, que é
+      onde a fidelidade importa. Sem dithering (dither=NONE): o ruído
+      pontilhado que ele cria mudaria a cada frame, piscando na tela e
+      destruindo os zeros do delta (comprimiria muito pior).
+    - Quantizar troca cada pixel de 3 bytes por 1 byte de índice na
+      paleta. É esse índice que o delta compara: pixel igual ao frame
+      anterior vira zero no XOR.
+    - O XOR é feito com inteiros gigantes (int.from_bytes): o Python
+      trata os 230400 bytes como um número só e faz o XOR de uma vez,
+      em código nativo rápido, em vez de um laço byte a byte lento.
+      O resultado é idêntico; só muda a velocidade de gerar.
+    - Cada frame gravado começa com o tamanho comprimido (u32): é o
+      que permite ao decodificador saber onde um frame termina e o
+      próximo começa, lendo em sequência, sem índice separado.
+    - Antes de gravar, cada frame passa pela ida e volta completa
+      (comprimir, descomprimir, aplicar o delta) e um assert compara
+      com o original. Se qualquer byte divergir, nada é gravado.    """
+    # Passo 1: ler todos os frames e durações do GIF (ver docstring).
     gif = Image.open(caminho)
     frames, duracoes = [], []
     for i in range(gif.n_frames):
@@ -182,6 +346,7 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
         frames.append(gif.convert("RGB").copy())
         duracoes.append(int(gif.info.get("duration") or 80))
 
+    # Passo 2: caixa de conteúdo única para o ciclo inteiro.
     # Caixa de conteúdo unida de todos os frames (limiar: quase-preto).
     caixa = None
     for frame in frames:
@@ -198,6 +363,8 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
     )
     lado = max(caixa[2] - caixa[0], caixa[3] - caixa[1])
 
+    # Passo 3: recortar, enquadrar no quadrado preto e reduzir cada
+    # frame para 480x480 com Lanczos (qualidade máxima de redução).
     reduzidos = []
     for frame in frames:
         recorte = frame.crop(caixa)
@@ -209,6 +376,7 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
             quadrado.resize((ANIMACAO_TAMANHO, ANIMACAO_TAMANHO), Image.LANCZOS)
         )
 
+    # Passo 4: paleta compartilhada de 256 cores (ver docstring).
     # Paleta compartilhada: montagem de frames espalhados pelo ciclo,
     # para a paleta enxergar todas as fases da luz no rabo.
     montagem = Image.new("RGB", (ANIMACAO_TAMANHO * 4, ANIMACAO_TAMANHO * 4))
@@ -220,6 +388,11 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
     paleta_img = montagem.quantize(colors=256, method=Image.MEDIANCUT)
     paleta = bytes(paleta_img.getpalette()[: 256 * 3])
 
+    # Passo 5: o arquivo começa pela paleta (256 cores x 3 bytes) e
+    # cada frame entra como delta contra o anterior. O "anterior" do
+    # primeiro frame é uma tela toda zero — por isso o bootloader zera
+    # o buffer antes de decodificar o frame 0 de cada ciclo. Os dois
+    # lados precisam concordar nisso, ou o primeiro frame sai errado.
     saida = bytearray(paleta)
     anterior = bytes(ANIMACAO_TAMANHO * ANIMACAO_TAMANHO)
     for frame in reduzidos:
@@ -242,9 +415,27 @@ def gerar_animacao(caminho: pathlib.Path) -> tuple[int, list[int]]:
     return len(frames), duracoes
 
 
+# ---------------------------------------------------------------------------
+# Assets do kernel: fonte, avatar e cursor
+# ---------------------------------------------------------------------------
+# Daqui para baixo, as saídas vão para kernel/assets/, não para o
+# bootloader. O princípio é o mesmo (trabalho pesado aqui, carimbo
+# simples lá), mas o kernel precisa de peças que o bootloader não usa:
+# texto com números reais (fonte por caractere), o avatar do login e o
+# cursor do mouse. Todas as máscaras abaixo seguem o mesmo formato
+# .alpha de 1 byte por pixel, e os arquivos .rs gerados junto guardam
+# as medidas para os dois lados nunca dessincronizarem.
+#
 # Caracteres que o kernel sabe escrever na tela (modo detalhado).
 # A ordem importa: o kernel acha o glifo pelo índice neste texto, que
 # também é gerado em kernel/assets/fonte.rs para os dois concordarem.
+# A ORDEM desta lista é um contrato: o glifo de cada caractere mora no
+# atlas na posição do índice dele aqui, e o kernel acha a letra pelo
+# índice. Reordenar a lista sem regenerar os atlas (e o fonte.rs, que
+# carrega a mesma lista para o kernel) trocaria todas as letras de
+# lugar. Caractere novo entra no FIM, para os índices antigos não
+# mudarem. A lista cobre o ASCII imprimível, os acentos do português e
+# alguns símbolos da interface (· — ● → ← ✓ °).
 CARACTERES_KERNEL = (
     " !\"#$%&'()*+,-./0123456789:;<=>?@"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
@@ -262,7 +453,31 @@ def gerar_fonte_kernel() -> None:
     suave (Noto Sans, anti-aliasing) numa célula fixa, e o kernel só
     carimba os glifos um ao lado do outro — texto de verdade, nada de
     fonte bitmap quadrada desenhada por código.
-    """
+
+    Intuito: gerar o atlas de glifos de célula fixa do kernel.
+    Entradas: nenhuma (usa CARACTERES_KERNEL e a fonte do sistema).
+    Saída: nenhuma. Efeitos: escreve kernel/assets/fonte.alpha (as
+    máscaras, uma atrás da outra) e fonte.rs (célula e lista de
+    caracteres, para o kernel achar cada glifo pelo índice).
+    Como o conjunto funciona:
+    - Célula fixa de 14x26: todo caractere ocupa o mesmo retângulo,
+      como numa máquina de escrever. É o formato certo para o modo
+      detalhado/log, onde as colunas precisam alinhar (números um
+      embaixo do outro). Para o ambiente gráfico, ver as fontes
+      proporcionais abaixo.
+    - Supersampling 2x, igual aos textos do bootloader: desenha no
+      dobro e reduz com Lanczos, para a borda ficar suave.
+    - Cada glifo é centralizado na célula usando a caixa real da tinta
+      (textbbox): sem isso, letras estreitas como "i" ficariam coladas
+      num canto e largas como "m" estourariam a célula.
+    - O atlas é a concatenação das máscaras, sem cabeçalho: o kernel
+      calcula o endereço do glifo i como i * 14 * 26. Simples assim
+      porque a célula é fixa — é a vantagem deste formato.
+    - Ao gravar a lista de caracteres no fonte.rs, escapamos primeiro a
+      barra invertida e depois as aspas: nesta ordem, porque escapar as
+      aspas primeiro criaria barras novas que seriam escapadas de novo,
+      corrompendo a lista. Detalhe pequeno que quebra a compilação do
+      kernel se inverter.    """
     saida = RAIZ / "kernel" / "assets"
     saida.mkdir(parents=True, exist_ok=True)
     celula_l, celula_a = 14, 26
@@ -313,7 +528,35 @@ FONTES_GRAFICO = [
 
 
 def gerar_fontes_grafico() -> None:
-    """Gera um atlas proporcional por tamanho/peso em kernel/assets/."""
+    """Gera um atlas proporcional por tamanho/peso em kernel/assets/.
+
+    Intuito: gerar as fontes de verdade do ambiente gráfico (login,
+    área de trabalho, janela), uma por tamanho/peso da lista
+    FONTES_GRAFICO. Efeitos: escreve kernel/assets/fonte-<nome>.alpha
+    para cada uma e fontes.rs com altura e larguras de avanço.
+    Diferença para a fonte de célula fixa: aqui cada caractere tem a
+    SUA largura (o "i" é estreito, o "m" é largo), como num editor de
+    texto. Isso obriga guardar, além das máscaras, a largura de avanço
+    de cada glifo — quanto o cursor anda depois de escrever a letra.
+    Como o conjunto funciona:
+    - getmetrics devolve subida e descida da fonte (quanto ela sobe
+      acima e desce abaixo da linha de base); a altura da linha é a
+      soma, mais uma folga de 4 px. Todas as máscaras de uma fonte têm
+      essa altura, para as letras de uma linha alinharem.
+    - getlength mede o avanço real de cada caractere na fonte; é esse
+      número (arredondado, mínimo 1 para o espaço não sumir) que vira a
+      largura da máscara e o avanço guardado no fontes.rs.
+    - anchor="la" desenha com a esquerda e a linha do topo alinhadas:
+      todos os glifos compartilham a mesma linha de base, então "a" e
+      "g" (que desce) sentam na mesma linha ao serem carimbados lado a
+      lado. Sem âncora comum, cada letra flutuaria numa altura.
+    - Como as larguras variam, o atlas NÃO é endereçável por conta
+      simples: o kernel soma as larguras dos glifos anteriores para
+      achar o começo de cada um (ou pré-calcula os deslocamentos).
+      É o preço da fonte proporcional — pago uma vez, na inicialização.
+    - Supersampling 2x em tudo, pelo mesmo motivo de sempre: borda
+      suave, nada de letra quadrada.
+    """
     saida = RAIZ / "kernel" / "assets"
     saida.mkdir(parents=True, exist_ok=True)
     linhas = [
@@ -356,7 +599,19 @@ def gerar_avatar(caminho: pathlib.Path) -> None:
     Mesmo recorte da logo da abertura (conteúdo inteiro, cauda sem
     corte), 320x320 RGB cru; o kernel recorta o círculo com borda
     suave na hora de desenhar.
-    """
+
+    Intuito: gerar o avatar do login a partir da arte real.
+    Entrada: caminho do PNG da logo. Saída: nenhuma. Efeito: escreve
+    kernel/assets/avatar.rgb (320x320, RGB cru).
+    É o mesmo recorte da logo da abertura (caixa de conteúdo, margem,
+    quadrado), com duas diferenças pensadas para o login:
+    - Respiro extra de 12% ao redor: o kernel recorta um CÍRCULO desta
+      imagem, e o círculo come os cantos. Sem o respiro, a ponta da
+      cauda orbital — que mora perto da borda — seria cortada pelo
+      recorte circular, violando a regra das artes.
+    - O fundo do quadrado é um roxo bem escuro (5, 2, 16), o tom do
+      ambiente gráfico, em vez de preto puro: o avatar senta sobre o
+      fundo do login sem uma caixa preta destoando ao redor do círculo.    """
     imagem = Image.open(caminho).convert("RGB")
     cinza = imagem.convert("L").point(lambda v: 255 if v > 12 else 0)
     caixa = cinza.getbbox()
@@ -388,7 +643,21 @@ def gerar_cursor() -> None:
 
     Duas máscaras 28x40 (preenchimento branco e contorno escuro),
     desenhadas 4x maiores e reduzidas para a borda ficar suave.
-    """
+
+    Intuito: gerar as máscaras da seta do mouse.
+    Entradas/saída: nenhuma. Efeitos: escreve cursor-preenchimento.alpha
+    e cursor-contorno.alpha em kernel/assets/ (28x40 cada).
+    Por que duas máscaras? A seta clássica é branca com contorno
+    escuro, para enxergar sobre qualquer fundo. Guardando preenchimento
+    e contorno separados, o kernel carimba primeiro o contorno na cor
+    escura e depois o miolo em branco — e pode trocar as cores sem
+    regenerar asset. O polígono é a silhueta da seta, com a ponta no
+    canto superior esquerdo: é a ponta que marca a posição exata do
+    clique, então ela fica no (0,0) da máscara e o kernel desenha a
+    máscara com o canto na posição do mouse, sem deslocamento.
+    Desenhar 4x maior e reduzir com Lanczos (supersampling 4x, mais
+    que o 2x dos textos) porque a seta é pequena e cheia de diagonal:
+    é onde o serrilhado mais aparece.    """
     escala = 4
     largura, altura = 28, 40
     # Polígono da seta (ponta no canto superior esquerdo).
@@ -409,6 +678,35 @@ def gerar_cursor() -> None:
 
 
 def main() -> None:
+    """Orquestra a geração de todos os assets, na ordem combinada.
+
+    Intuito: ser o único ponto de entrada do script — conferir as
+    entradas, gerar cada asset e fechar com o inventário do que nasceu.
+    Entradas: argumentos opcionais de logo e animação (sys.argv), com
+    os caminhos oficiais como padrão. Saída: nenhuma; efeitos: escreve
+    todos os arquivos em bootloader/assets/ e kernel/assets/, e imprime
+    o tamanho de cada um.
+    Passo a passo e porquês:
+    1. Criar a pasta de saída se não existir (parents=True cria as
+       pastas do caminho inteiro; exist_ok=True não reclama se já há).
+    2. Conferir que logo e animação existem ANTES de gerar qualquer
+       coisa: falhar no meio deixaria metade dos assets novos e metade
+       velhos, uma mistura difícil de perceber. sys.exit com mensagem
+       clara encerra sem gerar nada.
+    3. Gerar a animação primeiro (é a peça mais pesada e a que confere
+       a ida e volta dos frames) e depois logo e textos, guardando as
+       dimensões de cada um no dicionário `dimensoes`.
+    4. As linhas do modo detalhado são geradas em laço, numeradas a
+       partir de 1 (enumerate com start=1), casando com os nomes
+       DETALHE_1..7 que o bootloader espera, na ordem da tela.
+    5. Escrever o assets.rs a partir das dimensões medidas — nunca de
+       números digitados à mão — para a etiqueta sempre bater com os
+       pixels. A ordem do dicionário é a ordem das constantes no
+       arquivo (dicionário do Python preserva a ordem de inserção).
+    6. Gerar os assets do kernel (fonte, fontes gráficas, avatar,
+       cursor) e imprimir o inventário final com tamanhos, para quem
+       rodou conferir de olho se algo saiu do tamanho esperado.
+    """
     SAIDA.mkdir(parents=True, exist_ok=True)
     logo = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else LOGO_PADRAO
     if not logo.exists():
@@ -450,14 +748,54 @@ def main() -> None:
             f"detalhe-{i}", linha, FONTE_REGULAR, 26
         )
 
+    # O cabeçalho didático do assets.rs nasce aqui, no gerador: se os
+    # comentários morassem só no arquivo gerado, a próxima regeneração
+    # os apagaria. Quem lê o assets.rs precisa entender o que ele é
+    # sem abrir este script, então a explicação viaja junto.
     linhas = [
         "// Gerado por scripts/gerar-assets.py — não editar à mão.",
-        "// Dimensões (largura, altura) de cada asset embutido.",
-        "// LOGO (estática) ficou como referência; a abertura usa ANIMACAO.",
+        "//",
+        "// O que é este arquivo: a \"etiqueta\" dos assets visuais embutidos no",
+        "// bootloader. Os pixels em si moram nos arquivos vizinhos (.alpha,",
+        "// .bin, .rgb) e são colados no binário com include_bytes!; aqui ficam",
+        "// só as DIMENSÕES de cada um, porque bytes crus sem largura/altura são",
+        "// só um monte de números: ninguém saberia onde uma linha da imagem",
+        "// termina e a próxima começa.",
+        "//",
+        "// Quem lê: bootloader/src/main.rs, que inclui este arquivo dentro do",
+        "// módulo `assets`. Quem escreve: scripts/gerar-assets.py, toda vez que",
+        "// a arte é regenerada. Editar um número aqui à mão dessincroniza a",
+        "// etiqueta dos pixels de verdade e deforma o desenho (ou lê fora do",
+        "// arquivo) — por isso a regra: mudou a arte, roda o script.",
+        "//",
+        "// Como conferir a coerência de cada constante:",
+        "// - Cada par (largura, altura) de texto corresponde a um arquivo",
+        "//   .alpha com exatamente largura*altura bytes (1 byte por pixel).",
+        "// - ANIMACAO (480, 480) é o tamanho de cada frame decodificado: o",
+        "//   buffer do frame no bootloader tem 480*480 índices de paleta.",
+        "// - ANIMACAO_DURACOES_MS tem um número por frame, na ordem: é o ritmo",
+        "//   original do GIF, e o bootloader espera esse tempo em cada frame.",
+        "// - LOGO é a logo estática de referência; a abertura usa a animação,",
+        "//   por isso o #[allow(dead_code)] silencia o aviso de \"não usado\"",
+        "//   sem apagar a informação.",
         "#[allow(dead_code)]",
     ]
+    # Comentários de grupo no assets.rs, para quem lê saber o que cada
+    # bloco de constantes desenha sem caçar no bootloader.
+    grupos = {
+        "TITULO": "// Textos da abertura: nome, subtítulo e a dica do Esc (máscaras alpha).",
+        "DETALHE_TITULO": "// Modo detalhado (Esc): título e as 7 linhas, na ordem em que aparecem.",
+    }
     for nome, (largura, altura) in dimensoes.items():
+        if nome in grupos:
+            linhas.append(grupos[nome])
         linhas.append(f"pub const {nome}: (u32, u32) = ({largura}, {altura});")
+    linhas.append(
+        "// Animação real do raio: tamanho do frame, total de frames e o tempo"
+    )
+    linhas.append(
+        "// de exibição de cada um, em milissegundos (ritmo original do GIF)."
+    )
     linhas.append(
         f"pub const ANIMACAO: (u32, u32) = ({ANIMACAO_TAMANHO}, {ANIMACAO_TAMANHO});"
     )
@@ -478,5 +816,9 @@ def main() -> None:
     print("Assets gerados em bootloader/assets/")
 
 
+# Esta guarda é o padrão do Python para "só rode se este arquivo for o
+# programa principal": ao executar o script direto, main() roda; se um
+# dia outro código importar este arquivo como biblioteca, nada é gerado
+# por acidente na importação.
 if __name__ == "__main__":
     main()

@@ -1,7 +1,36 @@
-# O kernel é ligado com o nosso script (kernel/linker.ld), que o coloca
-# em endereços físicos a partir de 1 MiB, sem relocação (static): o
-# bootloader copia os segmentos e salta, sem interpretador dinâmico.
-# Build a partir da pasta kernel/ (scripts/build-image.sh faz isso),
-# para este config ser encontrado e o caminho do linker.ld bater.
+# Configuração de compilação do kernel do 4UOS.
+#
+# O que é este arquivo: o Cargo procura um .cargo/config.toml a partir
+# da pasta onde é chamado, subindo as pastas pai. Como este mora em
+# kernel/, ele vale para a compilação do kernel — e só para ela. É por
+# isso que scripts/build-image.sh entra na pasta kernel/ antes de
+# compilar: chamado de fora, o Cargo não encontraria este arquivo, o
+# kernel seria ligado com o script padrão (endereços de programa
+# comum) e o bootloader copiaria os segmentos para lugares errados.
+#
+# A seção [target.x86_64-unknown-none] diz: "estas opções valem quando
+# o alvo for x86_64 sem sistema operacional" (unknown-none = nenhum SO
+# por baixo; o kernel É o sistema). As rustflags são opções passadas
+# ao compilador/linker em toda compilação desse alvo:
+#
+# - "-C link-arg=-Tlinker.ld": entrega ao linker o nosso script
+#   kernel/linker.ld, que coloca o kernel em endereços físicos a
+#   partir de 64 MiB, com cada seção alinhada em página. O caminho é
+#   relativo à pasta de onde o Cargo é chamado (kernel/), outro motivo
+#   para compilar de dentro dela. Sem esta opção, o linker usaria o
+#   layout padrão de programa de usuário e o salto do bootloader
+#   cairia fora do kernel.
+# - "-C relocation-model=static": o executável nasce com endereços
+#   fixos e definitivos, sem relocação. Um programa comum pode ser
+#   carregado em qualquer endereço e ajustado na carga (PIE); o kernel,
+#   não: ele mora exatamente onde o linker.ld mandou, e o bootloader
+#   copia e salta, sem interpretador dinâmico para ajustar nada. Se
+#   este modelo mudasse, o código passaria a esperar ajustes que
+#   ninguém faz, e o kernel quebraria logo nas primeiras instruções.
+#
+# Resumo do conjunto: alvo sem SO + script de ligação próprio +
+# endereços fixos = um ELF que o bootloader consegue carregar com a
+# receita simples de "copiar cada PT_LOAD para o endereço dele, zerar
+# o BSS e saltar para o _start".
 [target.x86_64-unknown-none]
 rustflags = ["-C", "link-arg=-Tlinker.ld", "-C", "relocation-model=static"]
